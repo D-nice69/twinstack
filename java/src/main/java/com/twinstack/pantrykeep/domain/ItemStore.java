@@ -15,7 +15,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Kho đọc/ghi SQLite. Phase 3: điều chỉnh tồn, đi chợ, báo cáo hao hụt.
+ * Kho đọc/ghi SQLite: món, điều chỉnh tồn, đi chợ, báo cáo hao hụt.
+ *
+ * <p>Mọi method public đều {@code synchronized}: web có nhiều thread request
+ * nhưng cả kho chỉ giữ một JDBC Connection, và transaction trên Connection đó
+ * không được để hai thread chen nhau.
  */
 public final class ItemStore implements AutoCloseable {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -30,16 +34,16 @@ public final class ItemStore implements AutoCloseable {
         return new ItemStore(PantryDatabase.open(dbFile));
     }
 
-    public List<Item> allNewestFirst() {
+    public synchronized List<Item> allNewestFirst() {
         return database.findAllNewestFirst();
     }
 
-    public Item requireItem(String itemId) {
+    public synchronized Item requireItem(String itemId) {
         return database.findItemById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy món."));
     }
 
-    public void add(Item item) {
+    public synchronized void add(Item item) {
         boolean duplicate = allNewestFirst().stream()
                 .anyMatch(existing -> existing.sameNameAndLocation(item.getName(), item.getLocation()));
         if (duplicate) {
@@ -54,7 +58,7 @@ public final class ItemStore implements AutoCloseable {
         });
     }
 
-    public Item consume(String itemId, BigDecimal amount, String reason) {
+    public synchronized Item consume(String itemId, BigDecimal amount, String reason) {
         requirePositive(amount, "Số lượng phải lớn hơn 0.");
         Item item = requireItem(itemId);
         if (amount.compareTo(item.getQuantity()) > 0) {
@@ -65,13 +69,13 @@ public final class ItemStore implements AutoCloseable {
         return applyChange(item, item.getQuantity().subtract(amount), MovementType.CONSUME, amount.negate(), reason);
     }
 
-    public Item receive(String itemId, BigDecimal amount, String reason) {
+    public synchronized Item receive(String itemId, BigDecimal amount, String reason) {
         requirePositive(amount, "Số lượng nhập phải lớn hơn 0.");
         Item item = requireItem(itemId);
         return applyChange(item, item.getQuantity().add(amount), MovementType.IN, amount, reason);
     }
 
-    public Item adjustTo(String itemId, BigDecimal counted, String reason) {
+    public synchronized Item adjustTo(String itemId, BigDecimal counted, String reason) {
         if (counted == null || counted.signum() < 0) {
             throw new IllegalArgumentException("Tồn kiểm kê phải lớn hơn hoặc bằng 0.");
         }
@@ -83,7 +87,7 @@ public final class ItemStore implements AutoCloseable {
         return applyChange(item, counted, MovementType.ADJUST, delta, reason);
     }
 
-    public Item discardExpired(String itemId, LocalDate today, String reason) {
+    public synchronized Item discardExpired(String itemId, LocalDate today, String reason) {
         Item item = requireItem(itemId);
         if (ExpiryCalculator.status(item, today) != ExpiryStatus.EXPIRED) {
             throw new IllegalArgumentException("Chỉ bỏ món đã hết hạn.");
@@ -99,7 +103,7 @@ public final class ItemStore implements AutoCloseable {
                 reason == null || reason.isBlank() ? "Bỏ hết hạn" : reason);
     }
 
-    public List<ShoppingItem> shoppingList() {
+    public synchronized List<ShoppingItem> shoppingList() {
         database.inTransaction(() -> {
             for (Item item : allNewestFirst()) {
                 syncShopping(item);
@@ -108,7 +112,7 @@ public final class ItemStore implements AutoCloseable {
         return database.findAllShopping();
     }
 
-    public void markPurchased(String shoppingId, boolean purchased) {
+    public synchronized void markPurchased(String shoppingId, boolean purchased) {
         ShoppingItem line = database.findShoppingById(shoppingId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy dòng đi chợ."));
         if (purchased) {
@@ -124,7 +128,7 @@ public final class ItemStore implements AutoCloseable {
         database.updateShopping(line.reopen());
     }
 
-    public Item receivePurchased(String shoppingId, BigDecimal receivedQty) {
+    public synchronized Item receivePurchased(String shoppingId, BigDecimal receivedQty) {
         requirePositive(receivedQty, "Số lượng nhập phải lớn hơn 0.");
         ShoppingItem line = database.findShoppingById(shoppingId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy dòng đi chợ."));
@@ -143,7 +147,7 @@ public final class ItemStore implements AutoCloseable {
         return updated;
     }
 
-    public List<WasteLine> wasteReport(YearMonth month) {
+    public synchronized List<WasteLine> wasteReport(YearMonth month) {
         Map<String, WasteLine> grouped = new LinkedHashMap<>();
         for (StockMovement movement : database.findMovementsByType(MovementType.DISCARD)) {
             YearMonth movementMonth = YearMonth.from(movement.getCreatedAt().atZone(ZONE));
@@ -169,16 +173,16 @@ public final class ItemStore implements AutoCloseable {
         return new ArrayList<>(grouped.values());
     }
 
-    public List<Item> soon(LocalDate today) {
+    public synchronized List<Item> soon(LocalDate today) {
         return alerts(today, ExpiryStatus.SOON);
     }
 
-    public List<Item> expired(LocalDate today) {
+    public synchronized List<Item> expired(LocalDate today) {
         return alerts(today, ExpiryStatus.EXPIRED);
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         database.close();
     }
 

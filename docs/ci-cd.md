@@ -6,9 +6,9 @@ Repo: [D-nice69/twinstack](https://github.com/D-nice69/twinstack)
 
 | Phần | Trạng thái | Ghi chú |
 |------|-----------|---------|
-| CI Java (PantryKeep) | **Đang chạy** | `mvn test` mỗi lần push `main` / mở PR có đổi `java/` |
+| CI Java (PantryKeep) | **Đang chạy** | `mvn verify` (test + build jar) trên Java 25 mỗi lần push `main` / mở PR có đổi `java/` |
 | CI C# (BillCycle) | Chưa có | Thêm khi C# có unit test (Phase 4 C#) |
-| CD (deploy lên AWS) | Chưa có | Cần web Spring Boot (Phase 5) và hạ tầng AWS — xem [`aws-infra.md`](aws-infra.md) |
+| CD (deploy lên AWS) | Chưa có | Web Spring Boot đã có (Phase 5); còn thiếu hạ tầng AWS — xem [`aws-infra.md`](aws-infra.md) |
 | Terraform trong pipeline | Chưa có | Bước B trong [`aws-infra.md`](aws-infra.md) |
 
 **CI** (Continuous Integration): mỗi lần đẩy code, máy GitHub tự build và chạy test.  
@@ -25,8 +25,8 @@ flowchart LR
     Filter -- "không" --> Skip["Không chạy"]
     Filter -- "có" --> Runner["Máy ubuntu-latest của GitHub"]
     Runner --> Checkout["checkout code"]
-    Checkout --> Jdk["cài Temurin 21 + cache Maven"]
-    Jdk --> Test["mvn -B -ntp test trong java/"]
+    Checkout --> Jdk["cài Temurin 25 + cache Maven"]
+    Jdk --> Test["mvn -B -ntp verify trong java/"]
     Test -- "pass" --> Green["Badge xanh"]
     Test -- "fail" --> Red["Badge đỏ + upload surefire-reports"]
 ```
@@ -53,8 +53,8 @@ Sửa `csharp/`, `docs/`, `README.md` gốc **không** kích hoạt CI Java.
 | `timeout-minutes: 15` | Treo quá 15 phút thì dừng |
 | `working-directory: java` | Mọi lệnh `run` chạy trong `java/` |
 | `actions/checkout` | Tải code commit đang test |
-| `actions/setup-java` | Cài JDK Temurin 21 (giống máy học), cache `~/.m2` theo `java/pom.xml` |
-| `mvn -B -ntp test` | `-B` không hỏi tương tác; `-ntp` không in tiến trình tải file |
+| `actions/setup-java` | Cài JDK Temurin 25 (giống máy học), cache `~/.m2` theo `java/pom.xml` |
+| `mvn -B -ntp verify` | Chạy 58 test rồi đóng gói jar Spring Boot (bắt lỗi đóng gói sớm, trước khi có deploy). `-B` không hỏi tương tác; `-ntp` không in tiến trình tải file |
 | `upload-artifact` (khi fail) | Lưu `java/target/surefire-reports/` 7 ngày |
 
 ### Vì sao action ghim bằng commit SHA
@@ -77,12 +77,14 @@ git ls-remote --tags https://github.com/actions/checkout | grep 'refs/tags/v7'
 
 - Badge trong [`README.md`](../README.md): xanh = pass, đỏ = fail.
 - Tab **Actions**: [github.com/D-nice69/twinstack/actions](https://github.com/D-nice69/twinstack/actions)
-- Mở một lần chạy → job **mvn test (PantryKeep)** → bước **Test** để xem log Maven.
+- Mở một lần chạy → job **mvn verify (PantryKeep)** → bước **Test + build jar** để xem log Maven.
 
-Log pass kết thúc bằng:
+Log pass có:
 
 ```text
-Tests run: 44, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 58, Failures: 0, Errors: 0, Skipped: 0
+...
+Building jar: .../pantry-keep-0.5.0-SNAPSHOT.jar
 BUILD SUCCESS
 ```
 
@@ -90,13 +92,13 @@ BUILD SUCCESS
 
 ## 3. Khi CI đỏ
 
-1. Mở lần chạy đỏ, bước **Test**, tìm dòng `[ERROR]` có tên test và `expected: <...> but was: <...>`.
+1. Mở lần chạy đỏ, bước **Test + build jar**, tìm dòng `[ERROR]` có tên test và `expected: <...> but was: <...>`.
 2. Muốn đọc báo cáo đầy đủ: cuối trang lần chạy, mục **Artifacts** → tải `surefire-reports`.
 3. Chạy lại đúng lệnh CI trên máy:
 
 ```bash
 cd ~/Documents/twinstack-lab/java
-mvn -B -ntp test
+mvn -B -ntp verify
 ```
 
 4. Sửa, chạy lại đến khi xanh, rồi `git push`.

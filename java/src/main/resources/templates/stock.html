@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Điều chỉnh tồn')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('items')}"></aside>
+  <main class="main">
+    <h1 th:text="'Điều chỉnh tồn · ' + ${item.name}">Điều chỉnh tồn · Sữa tươi</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form class="panel" method="post" th:action="@{/items/{id}/stock(id=${item.id})}" th:object="${form}"
+          th:with="st=${@fmt.status(item)}">
+      <p class="muted">
+        Tồn hiện tại: <strong th:text="${@fmt.qty(item.quantity, item.unit)}">2 hộp</strong>
+        · Hạn: <span th:text="${@fmt.date(item.expiryDate)}">22/12/2026</span>
+        <span class="badge" th:classappend="${@fmt.badge(st)}" th:text="${st.label()}">Sắp hết hạn</span>
+      </p>
+
+      <label>Loại</label>
+      <div class="choices">
+        <label th:each="t : ${types}">
+          <input type="radio" th:field="*{type}" th:value="${t}">
+          <span th:text="${t.label()}">Tiêu dùng</span>
+        </label>
+      </div>
+
+      <label for="amount">Số lượng (Kiểm kê: nhập tồn thực tế; Bỏ hết hạn: để trống)</label>
+      <input th:field="*{amount}" inputmode="decimal" placeholder="VD: 1">
+
+      <label for="reason">Ghi chú</label>
+      <input th:field="*{reason}" maxlength="200" placeholder="VD: Bữa sáng">
+
+      <label class="choices">
+        <span><input type="checkbox" th:field="*{confirm}">
+        Xác nhận bỏ hết hạn (chỉ cần khi chọn Bỏ hết hạn: tồn về 0)</span>
+      </label>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Lưu</button>
+        <a class="btn btn-ghost btn-small" th:href="@{/items}">Hủy</a>
+      </div>
+    </form>
+  </main>
+</div>
+</body>
+</html>

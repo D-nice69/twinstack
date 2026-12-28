@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · PantryKeep'">PantryKeep</title>
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+<aside class="sidebar" th:fragment="sidebar(active)">
+  <a class="brand" th:href="@{/dashboard}">PantryKeep</a>
+  <nav>
+    <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
+    <a th:href="@{/items}" th:classappend="${active == 'items'} ? 'active'">Kho</a>
+    <a th:href="@{/expiry}" th:classappend="${active == 'expiry'} ? 'active'">Hạn dùng</a>
+    <a th:href="@{/shopping}" th:classappend="${active == 'shopping'} ? 'active'">Đi chợ</a>
+    <a th:href="@{/reports}" th:classappend="${active == 'reports'} ? 'active'">Báo cáo</a>
+  </nav>
+</aside>
+
+<div th:fragment="messages">
+  <p class="alert alert-success" th:if="${success}" th:text="${success}">Đã lưu.</p>
+  <p class="alert alert-error" th:if="${error}" th:text="${error}">Lỗi.</p>
+  <p class="alert alert-warn" th:if="${warning}" th:text="${warning}">Cảnh báo.</p>
+</div>
+
+</body>
+</html>

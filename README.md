@@ -13,7 +13,7 @@ Mở từng project như một repo độc lập: `java/` hoặc `csharp/`.
 
 [![Java CI](https://github.com/D-nice69/twinstack/actions/workflows/java-ci.yml/badge.svg)](https://github.com/D-nice69/twinstack/actions/workflows/java-ci.yml)
 
-GitHub Actions chạy `mvn test` cho `java/` mỗi lần push lên `main` hoặc mở pull request. Workflow: [`.github/workflows/java-ci.yml`](.github/workflows/java-ci.yml).
+GitHub Actions chạy `mvn verify` (test + build jar, Java 25) cho `java/` mỗi lần push lên `main` hoặc mở pull request. Workflow: [`.github/workflows/java-ci.yml`](.github/workflows/java-ci.yml).
 
 | Tài liệu | Nội dung |
 |----------|----------|

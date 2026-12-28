@@ -10,47 +10,52 @@ Tài liệu nằm trong project này:
 
 ## Trạng thái code
 
-Phase 4: console + SQLite + unit test JUnit 5. Điều chỉnh tồn (tiêu dùng / nhập thêm / kiểm kê / bỏ hết hạn), danh sách đi chợ, báo cáo hao hụt theo tháng. Restart app vẫn còn dữ liệu. Chưa web, chưa đăng nhập.
+Phase 5: web **Spring Boot 4.2.1 + Thymeleaf** trên **Java 25 LTS**, dựng theo mockup. Dashboard, Kho (lọc vị trí / hạn), Thêm món, Điều chỉnh tồn, Hạn dùng, Đi chợ, Báo cáo hao hụt. Dữ liệu vẫn ở SQLite (`data/pantry.db`) qua lớp JDBC của Phase 2–4. Console Phase 4 vẫn chạy được. Chưa có đăng nhập (Phase 6), nên app chỉ nghe trên `127.0.0.1`.
+
+| Thành phần | Phiên bản |
+|------------|-----------|
+| JDK | Temurin 25.0.5.1 LTS |
+| Spring Boot | 4.2.1 (Spring Framework 7.1, Tomcat 11) |
+| Thymeleaf | 3.1.7 |
+| SQLite JDBC | 3.55.0.0 |
+| JUnit | 6.1 (qua Spring Boot) |
+
+## Chạy web
+
+```bash
+cd ~/Documents/twinstack-lab/java
+java -version          # phải là 25
+mvn spring-boot:run
+```
+
+Mở [http://localhost:8080](http://localhost:8080). Tắt: `Ctrl+C`.
+
+Console cũ: `mvn -q compile exec:java`.
 
 ## Test
 
 ```bash
-cd ~/Documents/twinstack-lab/java
 mvn test
 ```
 
-Kỳ vọng: `Tests run: 44, Failures: 0` và `BUILD SUCCESS`. Test dùng file SQLite tạm, không đụng `data/pantry.db`.
+Kỳ vọng: `Tests run: 58, Failures: 0` và `BUILD SUCCESS` (44 test domain + 14 test web MockMvc). Test dùng file SQLite tạm, không đụng `data/pantry.db`.
 
-GitHub Actions chạy cùng lệnh test mỗi lần push — xem [`../docs/ci-cd.md`](../docs/ci-cd.md). Kế hoạch deploy AWS: [`../docs/aws-infra.md`](../docs/aws-infra.md).
+GitHub Actions chạy `mvn verify` (test + build jar) trên Java 25 mỗi lần push — xem [`../docs/ci-cd.md`](../docs/ci-cd.md). Kế hoạch deploy AWS: [`../docs/aws-infra.md`](../docs/aws-infra.md).
 
-## Chạy
+## Code nằm đâu
 
-```bash
-cd ~/Documents/twinstack-lab/java
-java -version
-mvn -version
-mvn -q compile exec:java
+```text
+src/main/java/com/twinstack/pantrykeep/
+├── PantryKeepApplication.java   # main của web (Spring Boot)
+├── App.java, ConsoleApp.java    # main của console Phase 4
+├── domain/                      # Item, ItemStore, quy tắc tồn / hạn / đi chợ
+├── persistence/PantryDatabase   # JDBC + SQLite
+└── web/                         # controller, form, ViewFormat, cấu hình bean
+src/main/resources/
+├── application.properties
+├── templates/*.html             # Thymeleaf, theo mockup
+└── static/css/styles.css        # copy từ docs/vi/mockups/styles.css
 ```
 
-Menu:
-
-1. Thêm món
-2. Xem kho
-3. Xem hạn dùng (3 ngày)
-4. Điều chỉnh tồn
-5. Đi chợ
-6. Báo cáo hao hụt
-0. Thoát
-
-Món mẫu (gõ tay):
-
-| Tên | Nhóm | Vị trí | Đơn vị | SL | Ngưỡng | Hạn |
-|-----|------|--------|--------|----|--------|-----|
-| Sữa tươi | Đồ uống | Tủ lạnh | hộp | 2 | 1 | 22/12/2026 |
-| Trứng gà | Thực phẩm | Kệ bếp | cái | 10 | 4 | 28/12/2026 |
-| Gạo | Thực phẩm | Kho | g | 5000 | 1000 | (trống) |
-
-Flow demo Phase 3: tiêu dùng sữa còn 1 hộp → mở đi chợ → tick Đã mua → nhập 2 hộp → bỏ sữa hết hạn → xem báo cáo tháng.
-
-Lệnh bật/tắt và flow menu: [`docs/run.md`](docs/run.md)  
+Lệnh bật/tắt, màn hình, flow demo: [`docs/run.md`](docs/run.md)  
 Cài JDK/Maven: [`docs/phase-0.md`](docs/phase-0.md)

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Kho')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('items')}"></aside>
+  <main class="main">
+    <div class="topbar">
+      <h1>Kho nhà</h1>
+      <a class="btn btn-primary btn-small" th:href="@{/items/new}">Thêm món</a>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form class="toolbar" method="get" th:action="@{/items}">
+      <select name="location" aria-label="Lọc theo vị trí">
+        <option value="">Mọi vị trí</option>
+        <option th:each="loc : ${locations}" th:value="${loc}" th:text="${loc.label()}"
+                th:selected="${loc == selectedLocation}">Tủ lạnh</option>
+      </select>
+      <select name="expiry" aria-label="Lọc theo hạn dùng">
+        <option value="">Mọi hạn dùng</option>
+        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.label()}"
+                th:selected="${st == selectedStatus}">Sắp hết hạn</option>
+      </select>
+      <button class="btn btn-ghost btn-small" type="submit">Lọc</button>
+      <a th:if="${filtered}" th:href="@{/items}">Bỏ lọc</a>
+    </form>
+
+    <section class="panel">
+      <p class="muted" th:if="${#lists.isEmpty(items)}"
+         th:text="${filtered} ? 'Không có món khớp bộ lọc.' : 'Kho đang trống. Bấm Thêm món để bắt đầu.'">Kho đang trống.</p>
+      <table th:unless="${#lists.isEmpty(items)}">
+        <thead><tr><th>Món</th><th>Vị trí</th><th>Tồn</th><th>Ngưỡng</th><th>Hạn</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="item : ${items}" th:with="st=${@fmt.status(item)}">
+          <td th:text="${item.name}">Sữa tươi</td>
+          <td th:text="${item.location.label()}">Tủ lạnh</td>
+          <td th:text="${@fmt.qty(item.quantity, item.unit)}">2 hộp</td>
+          <td th:text="${@fmt.qty(item.reorderThreshold, item.unit)}">1 hộp</td>
+          <td>
+            <span th:text="${@fmt.date(item.expiryDate)}">22/12/2026</span>
+            <span class="badge" th:classappend="${@fmt.badge(st)}" th:text="${st.label()}">Sắp hết hạn</span>
+          </td>
+          <td><a th:href="@{/items/{id}/stock(id=${item.id})}">Điều chỉnh</a></td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>

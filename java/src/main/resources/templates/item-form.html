@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Thêm món')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('items')}"></aside>
+  <main class="main">
+    <h1>Thêm món</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form class="panel form-grid" method="post" th:action="@{/items}" th:object="${form}">
+      <div class="full">
+        <label for="name">Tên món</label>
+        <input th:field="*{name}" maxlength="80" required placeholder="VD: Sữa tươi">
+      </div>
+      <div>
+        <label for="category">Nhóm</label>
+        <select th:field="*{category}">
+          <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label()}">Thực phẩm</option>
+        </select>
+      </div>
+      <div>
+        <label for="location">Vị trí</label>
+        <select th:field="*{location}">
+          <option th:each="loc : ${locations}" th:value="${loc}" th:text="${loc.label()}">Tủ lạnh</option>
+        </select>
+      </div>
+      <div>
+        <label for="unit">Đơn vị</label>
+        <select th:field="*{unit}">
+          <option th:each="u : ${units}" th:value="${u}" th:text="${u.label()}">hộp</option>
+        </select>
+      </div>
+      <div>
+        <label for="quantity">Số lượng</label>
+        <input th:field="*{quantity}" inputmode="decimal" required placeholder="VD: 2">
+      </div>
+      <div>
+        <label for="threshold">Ngưỡng đi chợ</label>
+        <input th:field="*{threshold}" inputmode="decimal" required placeholder="VD: 1">
+      </div>
+      <div>
+        <label for="expiry">Hạn dùng (để trống nếu không theo dõi)</label>
+        <input th:field="*{expiry}" placeholder="DD/MM/YYYY">
+      </div>
+      <div class="full">
+        <label for="note">Ghi chú</label>
+        <textarea th:field="*{note}" rows="3" maxlength="200"></textarea>
+      </div>
+      <div class="full form-actions">
+        <button class="btn btn-primary" type="submit">Lưu món</button>
+        <a class="btn btn-ghost btn-small" th:href="@{/items}">Hủy</a>
+      </div>
+    </form>
+  </main>
+</div>
+</body>
+</html>

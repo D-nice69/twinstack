@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Báo cáo')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('reports')}"></aside>
+  <main class="main">
+    <div class="topbar">
+      <h1 th:text="'Hao hụt tháng ' + ${monthText}">Hao hụt tháng 12/2026</h1>
+      <form class="inline-form" method="get" th:action="@{/reports}">
+        <input name="month" aria-label="Tháng" placeholder="MM/YYYY" th:value="${monthText}">
+        <button class="btn btn-ghost btn-small" type="submit">Xem</button>
+      </form>
+    </div>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="cards">
+      <div class="card"><span class="muted">Lần bỏ hết hạn</span><strong th:text="${total}">0</strong></div>
+    </section>
+
+    <section class="panel">
+      <p class="muted" th:if="${#lists.isEmpty(lines)}"
+         th:text="'Tháng ' + ${monthText} + ' không có món bỏ vì hết hạn.'">Tháng 12/2026 không có món bỏ vì hết hạn.</p>
+      <table th:unless="${#lists.isEmpty(lines)}">
+        <thead><tr><th>Món</th><th>Số lần</th><th>Số lượng bỏ</th></tr></thead>
+        <tbody>
+        <tr th:each="line : ${lines}">
+          <td th:text="${line.itemName}">Sữa tươi</td>
+          <td th:text="${line.discardCount}">1</td>
+          <td th:text="${@fmt.qty(line.discardedQty, line.unit)}">3 hộp</td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>

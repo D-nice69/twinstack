@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Đi chợ')}"></head>
+<body>
+<div class="app">
+  <aside th:replace="~{fragments :: sidebar('shopping')}"></aside>
+  <main class="main">
+    <h1>Danh sách đi chợ</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <section class="panel">
+      <h2>Cần mua</h2>
+      <p class="muted" th:if="${#lists.isEmpty(open)}">Không có món cần mua.</p>
+      <table th:unless="${#lists.isEmpty(open)}">
+        <thead><tr><th>Món</th><th>Đề xuất</th><th>Tồn / ngưỡng</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="line : ${open}" th:with="item=${itemsById[line.itemId]}">
+          <td th:text="${item.name}">Trứng gà</td>
+          <td th:text="${@fmt.qty(line.suggestedQty, item.unit)}">10 cái</td>
+          <td th:text="${@fmt.number(item.quantity)} + ' / ' + ${@fmt.qty(item.reorderThreshold, item.unit)}">2 / 6 cái</td>
+          <td>
+            <form class="inline-form" method="post" th:action="@{/shopping/{id}/purchased(id=${line.id})}">
+              <input type="hidden" name="purchased" value="true">
+              <button class="btn btn-ghost btn-small" type="submit">Đã mua</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>Đã mua, chờ nhập kho</h2>
+      <p class="muted" th:if="${#lists.isEmpty(purchased)}">Chưa tick món nào.</p>
+      <table th:unless="${#lists.isEmpty(purchased)}">
+        <thead><tr><th>Món</th><th>Đề xuất</th><th>Tick lúc</th><th>Nhập kho</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="line : ${purchased}" th:with="item=${itemsById[line.itemId]}">
+          <td th:text="${item.name}">Trứng gà</td>
+          <td th:text="${@fmt.qty(line.suggestedQty, item.unit)}">10 cái</td>
+          <td th:text="${@fmt.dateTime(line.purchasedAt)}">19/12/2026 08:30</td>
+          <td>
+            <form class="inline-form" method="post" th:action="@{/shopping/{id}/receive(id=${line.id})}">
+              <input name="receivedQty" inputmode="decimal" aria-label="Số lượng thực nhận"
+                     th:value="${@fmt.number(line.suggestedQty)}">
+              <button class="btn btn-primary btn-small" type="submit">Nhập kho</button>
+            </form>
+          </td>
+          <td>
+            <form class="inline-form" method="post" th:action="@{/shopping/{id}/purchased(id=${line.id})}">
+              <input type="hidden" name="purchased" value="false">
+              <button class="btn btn-ghost btn-small" type="submit">Bỏ tick</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>
