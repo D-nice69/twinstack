@@ -1,0 +1,322 @@
+package com.twinstack.pantrykeep.domain;
+
+import com.twinstack.pantrykeep.persistence.PantryDatabase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Chạy {@link ItemStore} trên file SQLite tạm, mỗi test một file riêng.
+ */
+class ItemStoreTest {
+    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    @TempDir
+    Path tempDir;
+
+    private Path dbFile;
+    private ItemStore store;
+    private LocalDate today;
+
+    @BeforeEach
+    void openStore() {
+        dbFile = tempDir.resolve("pantry.db");
+        store = ItemStore.open(dbFile);
+        today = LocalDate.now(ZONE);
+    }
+
+    @AfterEach
+    void closeStore() {
+        store.close();
+    }
+
+    @Test
+    void addWithStockRecordsInMovement() {
+        Item milk = milk("2", "1", today.plusDays(10));
+
+        store.add(milk);
+
+        List<StockMovement> ins = movements(MovementType.IN);
+        assertEquals(1, ins.size());
+        assertEquals(0, ins.get(0).getQuantityDelta().compareTo(new BigDecimal("2")));
+        assertEquals("Thêm món", ins.get(0).getReason());
+    }
+
+    @Test
+    void addWithZeroStockRecordsNoMovementButOpensShopping() {
+        store.add(milk("0", "1", null));
+
+        assertTrue(movements(MovementType.IN).isEmpty());
+        List<ShoppingItem> lines = store.shoppingList();
+        assertEquals(1, lines.size());
+        assertEquals(ShoppingStatus.OPEN, lines.get(0).getStatus());
+    }
+
+    @Test
+    void addRejectsDuplicateNameInSameLocation() {
+        store.add(milk("2", "1", null));
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> store.add(new Item(
+                        "sữa TƯƠI",
+                        ItemCategory.DO_UONG,
+                        ItemLocation.TU_LANH,
+                        ItemUnit.HOP,
+                        BigDecimal.ONE,
+                        BigDecimal.ONE,
+                        null,
+                        null)));
+
+        assertEquals("Tên món đã tồn tại ở vị trí này.", ex.getMessage());
+        assertEquals(1, store.allNewestFirst().size());
+    }
+
+    @Test
+    void consumeLowersStockRecordsMovementAndOpensShopping() {
+        Item milk = milk("2", "1", today.plusDays(10));
+        store.add(milk);
+
+        Item updated = store.consume(milk.getId(), BigDecimal.ONE, "Pha cafe");
+
+        assertEquals(0, updated.getQuantity().compareTo(BigDecimal.ONE));
+        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(BigDecimal.ONE));
+        List<StockMovement> consumes = movements(MovementType.CONSUME);
+        assertEquals(1, consumes.size());
+        assertEquals(0, consumes.get(0).getQuantityDelta().compareTo(new BigDecimal("-1")));
+        assertEquals("Pha cafe", consumes.get(0).getReason());
+
+        List<ShoppingItem> lines = store.shoppingList();
+        assertEquals(1, lines.size());
+        assertEquals(milk.getId(), lines.get(0).getItemId());
+        assertEquals(0, lines.get(0).getSuggestedQty().compareTo(BigDecimal.ONE));
+    }
+
+    @Test
+    void consumeOverStockIsRejectedAndNothingChanges() {
+        Item milk = milk("1", "0", null);
+        store.add(milk);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> store.consume(milk.getId(), new BigDecimal("3"), null));
+
+        assertEquals("Số lượng tiêu dùng vượt tồn hiện tại (còn 1 hộp).", ex.getMessage());
+        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(BigDecimal.ONE));
+        assertTrue(movements(MovementType.CONSUME).isEmpty());
+    }
+
+    @Test
+    void consumeZeroIsRejected() {
+        Item milk = milk("2", "1", null);
+        store.add(milk);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> store.consume(milk.getId(), BigDecimal.ZERO, null));
+
+        assertEquals("Số lượng phải lớn hơn 0.", ex.getMessage());
+    }
+
+    @Test
+    void receiveAboveThresholdClosesOpenLine() {
+        Item milk = milk("1", "1", null);
+        store.add(milk);
+        assertEquals(1, store.shoppingList().size());
+
+        store.receive(milk.getId(), new BigDecimal("2"), null);
+
+        assertTrue(store.shoppingList().isEmpty());
+        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(new BigDecimal("3")));
+    }
+
+    @Test
+    void adjustRecordsSignedDifference() {
+        Item eggs = eggs("10");
+        store.add(eggs);
+
+        store.adjustTo(eggs.getId(), new BigDecimal("7"), "Đếm lại");
+
+        List<StockMovement> adjusts = movements(MovementType.ADJUST);
+        assertEquals(1, adjusts.size());
+        assertEquals(0, adjusts.get(0).getQuantityDelta().compareTo(new BigDecimal("-3")));
+        assertEquals(0, store.requireItem(eggs.getId()).getQuantity().compareTo(new BigDecimal("7")));
+    }
+
+    @Test
+    void adjustToSameQuantityIsRejected() {
+        Item eggs = eggs("10");
+        store.add(eggs);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> store.adjustTo(eggs.getId(), new BigDecimal("10"), null));
+
+        assertEquals("Tồn kiểm kê trùng tồn hiện tại.", ex.getMessage());
+    }
+
+    @Test
+    void discardRejectsItemThatIsNotExpired() {
+        Item milk = milk("2", "1", today.plusDays(1));
+        store.add(milk);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> store.discardExpired(milk.getId(), today, null));
+
+        assertEquals("Chỉ bỏ món đã hết hạn.", ex.getMessage());
+        assertTrue(movements(MovementType.DISCARD).isEmpty());
+    }
+
+    @Test
+    void discardExpiredSetsZeroAndRecordsWholeQuantity() {
+        Item milk = milk("3", "1", today.minusDays(3));
+        store.add(milk);
+
+        Item updated = store.discardExpired(milk.getId(), today, null);
+
+        assertEquals(0, updated.getQuantity().signum());
+        List<StockMovement> discards = movements(MovementType.DISCARD);
+        assertEquals(1, discards.size());
+        assertEquals(0, discards.get(0).getQuantityDelta().compareTo(new BigDecimal("-3")));
+        assertEquals("Bỏ hết hạn", discards.get(0).getReason());
+    }
+
+    @Test
+    void tickPurchasedDoesNotChangeStockAndCanBeUndone() {
+        Item milk = milk("1", "1", null);
+        store.add(milk);
+        ShoppingItem line = store.shoppingList().get(0);
+
+        store.markPurchased(line.getId(), true);
+
+        assertEquals(ShoppingStatus.PURCHASED, store.shoppingList().get(0).getStatus());
+        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(BigDecimal.ONE));
+
+        store.markPurchased(line.getId(), false);
+
+        assertEquals(ShoppingStatus.OPEN, store.shoppingList().get(0).getStatus());
+    }
+
+    @Test
+    void receivePurchasedRequiresTick() {
+        Item milk = milk("1", "1", null);
+        store.add(milk);
+        ShoppingItem line = store.shoppingList().get(0);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> store.receivePurchased(line.getId(), new BigDecimal("2")));
+
+        assertEquals("Chỉ nhập kho dòng đã tick Đã mua.", ex.getMessage());
+    }
+
+    @Test
+    void receivePurchasedRejectsZero() {
+        Item milk = milk("1", "1", null);
+        store.add(milk);
+        ShoppingItem line = store.shoppingList().get(0);
+        store.markPurchased(line.getId(), true);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> store.receivePurchased(line.getId(), BigDecimal.ZERO));
+
+        assertEquals("Số lượng nhập phải lớn hơn 0.", ex.getMessage());
+    }
+
+    @Test
+    void receivePurchasedAddsStockRecordsInAndRemovesLine() {
+        Item milk = milk("1", "1", null);
+        store.add(milk);
+        ShoppingItem line = store.shoppingList().get(0);
+        store.markPurchased(line.getId(), true);
+
+        Item updated = store.receivePurchased(line.getId(), new BigDecimal("2"));
+
+        assertEquals(0, updated.getQuantity().compareTo(new BigDecimal("3")));
+        assertTrue(store.shoppingList().isEmpty());
+        assertTrue(movements(MovementType.IN).stream()
+                .anyMatch(m -> "Nhập kho sau đi chợ".equals(m.getReason())));
+    }
+
+    @Test
+    void wasteReportGroupsDiscardsAndIgnoresConsume() {
+        Item milk = milk("3", "0", today.minusDays(3));
+        store.add(milk);
+        store.consume(milk.getId(), BigDecimal.ONE, null);
+        store.discardExpired(milk.getId(), today, null);
+
+        List<WasteLine> rows = store.wasteReport(YearMonth.now(ZONE));
+
+        assertEquals(1, rows.size());
+        assertEquals("Sữa tươi", rows.get(0).getItemName());
+        assertEquals(1, rows.get(0).getDiscardCount());
+        assertEquals(0, rows.get(0).getDiscardedQty().compareTo(new BigDecimal("2")));
+        assertEquals(ItemUnit.HOP, rows.get(0).getUnit());
+    }
+
+    @Test
+    void wasteReportForOtherMonthIsEmpty() {
+        Item milk = milk("3", "0", today.minusDays(3));
+        store.add(milk);
+        store.discardExpired(milk.getId(), today, null);
+
+        assertTrue(store.wasteReport(YearMonth.now(ZONE).minusMonths(1)).isEmpty());
+    }
+
+    @Test
+    void dataSurvivesReopen() {
+        Item milk = milk("2", "1", null);
+        store.add(milk);
+        store.consume(milk.getId(), BigDecimal.ONE, null);
+        store.close();
+
+        store = ItemStore.open(dbFile);
+
+        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(BigDecimal.ONE));
+        assertEquals(1, store.shoppingList().size());
+    }
+
+    private List<StockMovement> movements(MovementType type) {
+        try (PantryDatabase db = PantryDatabase.open(dbFile)) {
+            return db.findMovementsByType(type);
+        }
+    }
+
+    private static Item milk(String qty, String threshold, LocalDate expiry) {
+        return new Item(
+                "Sữa tươi",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                new BigDecimal(qty),
+                new BigDecimal(threshold),
+                expiry,
+                null);
+    }
+
+    private static Item eggs(String qty) {
+        return new Item(
+                "Trứng gà",
+                ItemCategory.THUC_PHAM,
+                ItemLocation.KE_BEP,
+                ItemUnit.CAI,
+                new BigDecimal(qty),
+                new BigDecimal("4"),
+                null,
+                null);
+    }
+}

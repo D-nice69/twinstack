@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Điều chỉnh tồn — PantryKeep</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">PantryKeep</a>
+      <nav>
+        <a href="items.html">Kho</a>
+        <a href="shopping.html">Đi chợ</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <h1>Điều chỉnh tồn · Sữa tươi</h1>
+      <p class="muted">Tồn hiện tại: <strong>2 hộp</strong> · Tủ lạnh</p>
+      <form class="panel" action="items.html">
+        <label><input type="radio" name="type" checked /> Tiêu dùng</label>
+        <label><input type="radio" name="type" /> Nhập thêm</label>
+        <label><input type="radio" name="type" /> Kiểm kê</label>
+        <label><input type="radio" name="type" /> Bỏ hết hạn</label>
+        <label>Số lượng</label>
+        <input value="1" />
+        <label>Ghi chú</label>
+        <input value="Pha cafe" />
+        <div class="toolbar" style="margin-top:16px">
+          <button class="btn btn-primary btn-small" type="submit">Lưu</button>
+          <a class="btn btn-ghost btn-small" href="items.html">Hủy</a>
+        </div>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

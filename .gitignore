@@ -1,0 +1,14 @@
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Java
+java/target/
+java/data/
+
+# C#
+csharp/bin/
+csharp/obj/
+csharp/data/

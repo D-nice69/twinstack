@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hóa đơn — BillCycle</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">BillCycle</a>
+      <nav>
+        <a href="dashboard.html">Đến hạn</a>
+        <a class="active" href="bills.html">Hóa đơn</a>
+        <a href="report.html">Báo cáo</a>
+        <a href="members.html">Thành viên</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <h1>Hóa đơn định kỳ</h1>
+        <a class="btn btn-primary btn-small" href="bill-form.html">Thêm hóa đơn</a>
+      </div>
+      <section class="panel">
+        <table>
+          <thead><tr><th>Khoản</th><th>Nhóm</th><th>Số tiền</th><th>Chu kỳ</th><th>Kỳ tới</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Tiền nhà</td><td>Nhà ở</td><td class="money">8.000.000 ₫</td><td>Hàng tháng · ngày 05</td><td>05/01/2027</td>
+              <td><span class="badge badge-ok">Đang theo dõi</span></td>
+              <td><a href="bill-form.html">Sửa</a></td>
+            </tr>
+            <tr>
+              <td>Internet VNPT</td><td>Tiện ích</td><td class="money">250.000 ₫</td><td>Hàng tháng · ngày 15</td><td>15/12/2026</td>
+              <td><span class="badge badge-expired">Quá hạn</span></td>
+              <td><a href="bill-form.html">Sửa</a> · Tạm dừng</td>
+            </tr>
+            <tr>
+              <td>Netflix</td><td>Giải trí</td><td class="money">260.000 ₫</td><td>Hàng tháng · ngày 20</td><td>20/12/2026</td>
+              <td><span class="badge badge-soon">Sắp đến hạn</span></td>
+              <td><a href="bill-form.html">Sửa</a> · Tạm dừng · Hủy</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thành viên — BillCycle</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">BillCycle</a>
+      <nav>
+        <a href="dashboard.html">Đến hạn</a>
+        <a class="active" href="members.html">Thành viên</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <h1>Thành viên</h1>
+      <section class="panel">
+        <table>
+          <thead><tr><th>Email</th><th>Tên</th><th>Vai</th><th></th></tr></thead>
+          <tbody>
+            <tr>
+              <td>admin@local</td><td>Chủ tài khoản</td>
+              <td><select><option>Chủ tài khoản</option></select></td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>minh@example.com</td><td>Minh Trần</td>
+              <td><select><option>Chờ gán vai</option><option selected>Người xem</option><option>Chủ tài khoản</option></select></td>
+              <td><button class="btn btn-primary btn-small">Lưu vai</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">Người xem chỉ thấy lịch đến hạn và báo cáo tháng.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

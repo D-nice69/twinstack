@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase 2 flow — PantryKeep</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .banner {
+      margin: 0;
+      padding: 10px 24px;
+      background: #fff1d6;
+      color: #6a4a10;
+      font-size: 0.92rem;
+    }
+    .flash {
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: none;
+    }
+    .flash.show { display: block; }
+    .flash.ok { background: #e5f3ea; color: var(--ok); }
+    .flash.err { background: #f8e2e0; color: var(--danger); }
+    .hidden { display: none; }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .menu-grid button { width: 100%; margin: 0; }
+    .empty { color: var(--muted); padding: 8px 0; }
+    @media (max-width: 860px) {
+      .menu-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <p class="banner">
+    Mock luồng Phase 2 đang chạy trong Java (console + SQLite). Không nối app thật.
+    Dữ liệu nằm trên trình duyệt, bấm <strong>Mở lại app</strong> để thấy kho vẫn còn.
+  </p>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="index.html">PantryKeep</a>
+      <nav>
+        <a href="#" data-screen="menu" class="active" id="nav-menu">Menu</a>
+        <a href="#" data-screen="add" id="nav-add">Thêm món</a>
+        <a href="#" data-screen="list" id="nav-list">Kho</a>
+        <a href="#" data-screen="expiry" id="nav-expiry">Hạn dùng</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <div id="flash" class="flash" role="status"></div>
+
+      <section id="screen-menu">
+        <div class="topbar">
+          <h1>PantryKeep</h1>
+        </div>
+        <p class="muted">Cùng 4 lệnh với menu Java Phase 2. Hôm nay: <strong id="today-label"></strong></p>
+        <div class="panel menu-grid">
+          <button class="btn btn-primary" type="button" data-screen="add">1. Thêm món</button>
+          <button class="btn btn-primary" type="button" data-screen="list">2. Xem kho</button>
+          <button class="btn btn-primary" type="button" data-screen="expiry">3. Xem hạn dùng (3 ngày)</button>
+          <button class="btn btn-ghost" type="button" id="btn-restart">Mở lại app</button>
+        </div>
+        <p class="note">Java thật: <code>mvn -q compile exec:java</code> rồi chọn 1 / 2 / 3 / 0. File lưu là <code>data/pantry.db</code>.</p>
+      </section>
+
+      <section id="screen-add" class="hidden">
+        <div class="topbar">
+          <h1>Thêm món</h1>
+          <button class="btn btn-ghost btn-small" type="button" id="btn-seed">Nạp 3 món mẫu</button>
+        </div>
+        <form class="panel form-grid" id="add-form">
+          <div class="full">
+            <label for="name">Tên món</label>
+            <input id="name" name="name" maxlength="80" />
+          </div>
+          <div>
+            <label for="category">Nhóm</label>
+            <select id="category">
+              <option value="THUC_PHAM">Thực phẩm</option>
+              <option value="DO_UONG">Đồ uống</option>
+              <option value="GIA_VI">Gia vị</option>
+              <option value="VE_SINH">Vệ sinh</option>
+              <option value="KHAC">Khác</option>
+            </select>
+          </div>
+          <div>
+            <label for="location">Vị trí</label>
+            <select id="location">
+              <option value="TU_LANH">Tủ lạnh</option>
+              <option value="TU_DONG">Tủ đông</option>
+              <option value="KE_BEP">Kệ bếp</option>
+              <option value="KHO">Kho</option>
+            </select>
+          </div>
+          <div>
+            <label for="unit">Đơn vị</label>
+            <select id="unit">
+              <option value="CAI">cái</option>
+              <option value="HOP">hộp</option>
+              <option value="GOI">gói</option>
+              <option value="G">g</option>
+              <option value="ML">ml</option>
+              <option value="LIT">lít</option>
+            </select>
+          </div>
+          <div>
+            <label for="quantity">Số lượng</label>
+            <input id="quantity" inputmode="decimal" />
+          </div>
+          <div>
+            <label for="threshold">Ngưỡng đi chợ</label>
+            <input id="threshold" inputmode="decimal" />
+          </div>
+          <div>
+            <label for="expiry">Hạn dùng (DD/MM/YYYY, để trống nếu không theo dõi)</label>
+            <input id="expiry" placeholder="22/12/2026" />
+          </div>
+          <div class="full">
+            <label for="note">Ghi chú</label>
+            <textarea id="note" rows="3" maxlength="200"></textarea>
+          </div>
+          <div class="full toolbar">
+            <button class="btn btn-primary btn-small" type="submit">Lưu món</button>
+            <button class="btn btn-ghost btn-small" type="button" data-screen="list">Xem kho</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="screen-list" class="hidden">
+        <div class="topbar">
+          <h1>Kho nhà</h1>
+          <button class="btn btn-primary btn-small" type="button" data-screen="add">Thêm món</button>
+        </div>
+        <section class="panel">
+          <p id="list-empty" class="empty hidden">Kho đang trống.</p>
+          <table id="list-table">
+            <thead>
+              <tr><th>Món</th><th>Vị trí</th><th>Tồn</th><th>Ngưỡng</th><th>Hạn</th></tr>
+            </thead>
+            <tbody id="list-body"></tbody>
+          </table>
+        </section>
+      </section>
+
+      <section id="screen-expiry" class="hidden">
+        <div class="topbar">
+          <h1>Hạn dùng</h1>
+        </div>
+        <p class="muted">Cửa sổ 3 ngày tính từ hôm nay, giống <code>ExpiryCalculator</code>.</p>
+        <section class="panel">
+          <h2>Sắp hết hạn (3 ngày)</h2>
+          <p id="soon-empty" class="empty hidden">(không có)</p>
+          <table id="soon-table">
+            <thead><tr><th>Món</th><th>Hạn</th><th>Tồn</th></tr></thead>
+            <tbody id="soon-body"></tbody>
+          </table>
+          <h2>Đã hết hạn</h2>
+          <p id="expired-empty" class="empty hidden">(không có)</p>
+          <table id="expired-table">
+            <thead><tr><th>Món</th><th>Hạn</th><th>Tồn</th></tr></thead>
+            <tbody id="expired-body"></tbody>
+          </table>
+        </section>
+      </section>
+    </main>
+  </div>
+  <script>
+    const STORE_KEY = "pantrykeep-phase2-mock";
+    const UNIT_LABEL = { CAI: "cái", HOP: "hộp", GOI: "gói", G: "g", ML: "ml", LIT: "lít" };
+    const LOCATION_LABEL = { TU_LANH: "Tủ lạnh", TU_DONG: "Tủ đông", KE_BEP: "Kệ bếp", KHO: "Kho" };
+    const STATUS_LABEL = {
+      NONE: "Không theo dõi hạn",
+      FRESH: "Còn hạn",
+      SOON: "Sắp hết hạn",
+      EXPIRED: "Đã hết hạn"
+    };
+
+    const flashEl = document.getElementById("flash");
+    const today = todayInVietnam();
+    document.getElementById("today-label").textContent = formatUiDate(today);
+
+    function todayInVietnam() {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+      const get = (type) => parts.find((p) => p.type === type).value;
+      return get("year") + "-" + get("month") + "-" + get("day");
+    }
+
+    function loadItems() {
+      try {
+        return JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveItems(items) {
+      localStorage.setItem(STORE_KEY, JSON.stringify(items));
+    }
+
+    function showFlash(kind, message) {
+      flashEl.className = "flash show " + kind;
+      flashEl.textContent = message;
+    }
+
+    function hideFlash() {
+      flashEl.className = "flash";
+      flashEl.textContent = "";
+    }
+
+    function showScreen(name) {
+      hideFlash();
+      ["menu", "add", "list", "expiry"].forEach((id) => {
+        document.getElementById("screen-" + id).classList.toggle("hidden", id !== name);
+        const nav = document.getElementById("nav-" + id);
+        if (nav) nav.classList.toggle("active", id === name);
+      });
+      if (name === "list") renderList();
+      if (name === "expiry") renderExpiry();
+    }
+
+    function parseDecimal(raw, label) {
+      const text = String(raw || "").trim().replace(",", ".");
+      if (!text) throw new Error(label + " không được để trống.");
+      if (!/^-?\d+(\.\d+)?$/.test(text)) throw new Error("Số không hợp lệ.");
+      const value = Number(text);
+      if (value < 0) throw new Error(label + " phải lớn hơn hoặc bằng 0.");
+      const decimals = (text.split(".")[1] || "").length;
+      if (decimals > 3) throw new Error(label + " tối đa 3 chữ số thập phân.");
+      if (value > 999999.999) throw new Error(label + " tối đa 999999.999.");
+      return text;
+    }
+
+    function parseExpiry(raw) {
+      const text = String(raw || "").trim();
+      if (!text) return null;
+      const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+      if (!match) throw new Error("Hạn dùng phải là ngày hợp lệ (DD/MM/YYYY).");
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      const iso = match[3] + "-" + match[2] + "-" + match[1];
+      const date = new Date(Date.UTC(year, month - 1, day));
+      if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+        throw new Error("Hạn dùng phải là ngày hợp lệ (DD/MM/YYYY).");
+      }
+      return iso;
+    }
+
+    function addDays(iso, days) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const date = new Date(Date.UTC(y, m - 1, d + days));
+      const yyyy = date.getUTCFullYear();
+      const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(date.getUTCDate()).padStart(2, "0");
+      return yyyy + "-" + mm + "-" + dd;
+    }
+
+    function statusOf(item) {
+      if (!item.expiryDate) return "NONE";
+      if (item.expiryDate < today) return "EXPIRED";
+      if (item.expiryDate <= addDays(today, 3)) return "SOON";
+      return "FRESH";
+    }
+
+    function isAlert(item) {
+      if (Number(item.quantity) <= 0) return false;
+      const status = statusOf(item);
+      return status === "SOON" || status === "EXPIRED";
+    }
+
+    function formatUiDate(iso) {
+      if (!iso) return "—";
+      const [y, m, d] = iso.split("-");
+      return d + "/" + m + "/" + y;
+    }
+
+    function badgeClass(status) {
+      if (status === "SOON") return "badge-soon";
+      if (status === "EXPIRED") return "badge-expired";
+      return "badge-ok";
+    }
+
+    function newestFirst(items) {
+      return items.slice().sort((a, b) => (b.seq || 0) - (a.seq || 0));
+    }
+
+    function renderList() {
+      const items = newestFirst(loadItems());
+      const empty = document.getElementById("list-empty");
+      const table = document.getElementById("list-table");
+      const body = document.getElementById("list-body");
+      body.innerHTML = "";
+      empty.classList.toggle("hidden", items.length > 0);
+      table.classList.toggle("hidden", items.length === 0);
+      items.forEach((item) => {
+        const status = statusOf(item);
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + escapeHtml(item.name) + "</td>" +
+          "<td>" + LOCATION_LABEL[item.location] + "</td>" +
+          "<td>" + item.quantity + " " + UNIT_LABEL[item.unit] + "</td>" +
+          "<td>" + item.threshold + " " + UNIT_LABEL[item.unit] + "</td>" +
+          "<td>" + formatUiDate(item.expiryDate) +
+          ' <span class="badge ' + badgeClass(status) + '">' + STATUS_LABEL[status] + "</span></td>";
+        body.appendChild(tr);
+      });
+    }
+
+    function renderExpiry() {
+      const items = loadItems().filter(isAlert);
+      const soon = items.filter((item) => statusOf(item) === "SOON")
+        .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate) || a.name.localeCompare(b.name, "vi"));
+      const expired = items.filter((item) => statusOf(item) === "EXPIRED")
+        .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate) || a.name.localeCompare(b.name, "vi"));
+      fillAlertTable("soon", soon);
+      fillAlertTable("expired", expired);
+    }
+
+    function fillAlertTable(prefix, items) {
+      const empty = document.getElementById(prefix + "-empty");
+      const table = document.getElementById(prefix + "-table");
+      const body = document.getElementById(prefix + "-body");
+      body.innerHTML = "";
+      empty.classList.toggle("hidden", items.length > 0);
+      table.classList.toggle("hidden", items.length === 0);
+      items.forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + escapeHtml(item.name) + "</td>" +
+          "<td>" + formatUiDate(item.expiryDate) + "</td>" +
+          "<td>" + item.quantity + " " + UNIT_LABEL[item.unit] + "</td>";
+        body.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function addItem(fields) {
+      const name = fields.name.trim();
+      if (!name) throw new Error("Tên món không được để trống.");
+      if (name.length > 80) throw new Error("Tên món tối đa 80 ký tự.");
+      const quantity = parseDecimal(fields.quantity, "Số lượng");
+      const threshold = parseDecimal(fields.threshold, "Ngưỡng đi chợ");
+      const expiryDate = parseExpiry(fields.expiry);
+      const note = fields.note.trim();
+      if (note.length > 200) throw new Error("Ghi chú tối đa 200 ký tự.");
+      const items = loadItems();
+      const duplicate = items.some((item) =>
+        item.location === fields.location && item.name.toLowerCase() === name.toLowerCase()
+      );
+      if (duplicate) throw new Error("Tên món đã tồn tại ở vị trí này.");
+      const seq = items.reduce((max, item) => Math.max(max, item.seq || 0), 0) + 1;
+      items.push({
+        id: crypto.randomUUID(),
+        name,
+        category: fields.category,
+        location: fields.location,
+        unit: fields.unit,
+        quantity,
+        threshold,
+        expiryDate,
+        note: note || null,
+        createdAt: new Date().toISOString(),
+        seq
+      });
+      saveItems(items);
+    }
+
+    document.querySelectorAll("[data-screen]").forEach((el) => {
+      el.addEventListener("click", (event) => {
+        event.preventDefault();
+        showScreen(el.getAttribute("data-screen"));
+      });
+    });
+
+    document.getElementById("add-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      try {
+        addItem({
+          name: document.getElementById("name").value,
+          category: document.getElementById("category").value,
+          location: document.getElementById("location").value,
+          unit: document.getElementById("unit").value,
+          quantity: document.getElementById("quantity").value,
+          threshold: document.getElementById("threshold").value,
+          expiry: document.getElementById("expiry").value,
+          note: document.getElementById("note").value
+        });
+        document.getElementById("add-form").reset();
+        showScreen("list");
+        showFlash("ok", "Đã thêm.");
+      } catch (err) {
+        showFlash("err", err.message);
+      }
+    });
+
+    document.getElementById("btn-seed").addEventListener("click", () => {
+      const samples = [
+        { name: "Sữa tươi", category: "DO_UONG", location: "TU_LANH", unit: "HOP", quantity: "2", threshold: "1", expiry: "22/12/2026", note: "Ít đường" },
+        { name: "Trứng gà", category: "THUC_PHAM", location: "KE_BEP", unit: "CAI", quantity: "10", threshold: "4", expiry: "28/12/2026", note: "" },
+        { name: "Gạo", category: "THUC_PHAM", location: "KHO", unit: "G", quantity: "5000", threshold: "1000", expiry: "", note: "" }
+      ];
+      try {
+        samples.forEach(addItem);
+        showScreen("list");
+        showFlash("ok", "Đã nạp 3 món mẫu.");
+      } catch (err) {
+        showFlash("err", err.message);
+      }
+    });
+
+    document.getElementById("btn-restart").addEventListener("click", () => {
+      showScreen("list");
+      showFlash("ok", "App đã mở lại. Kho đọc từ bộ nhớ mock, giống SQLite data/pantry.db.");
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kho — PantryKeep</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">PantryKeep</a>
+      <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a class="active" href="items.html">Kho</a>
+        <a href="expiry.html">Hạn dùng</a>
+        <a href="shopping.html">Đi chợ</a>
+        <a href="report.html">Báo cáo</a>
+        <a href="members.html">Thành viên</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <h1>Kho nhà</h1>
+        <a class="btn btn-primary btn-small" href="item-form.html">Thêm món</a>
+      </div>
+      <div class="toolbar">
+        <select><option>Mọi vị trí</option><option>Tủ lạnh</option><option>Kệ bếp</option><option>Kho</option></select>
+        <select><option>Mọi hạn dùng</option><option>Sắp hết hạn</option><option>Đã hết hạn</option></select>
+      </div>
+      <section class="panel">
+        <table>
+          <thead><tr><th>Món</th><th>Vị trí</th><th>Tồn</th><th>Ngưỡng</th><th>Hạn</th><th></th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Sữa tươi</td><td>Tủ lạnh</td><td>2 hộp</td><td>1 hộp</td>
+              <td>22/12/2026 <span class="badge badge-soon">Sắp hết hạn</span></td>
+              <td><a href="stock-adjust.html">Điều chỉnh</a> · <a href="item-form.html">Sửa</a></td>
+            </tr>
+            <tr>
+              <td>Trứng gà</td><td>Kệ bếp</td><td>10 cái</td><td>4 cái</td>
+              <td>28/12/2026 <span class="badge badge-ok">Còn hạn</span></td>
+              <td><a href="stock-adjust.html">Điều chỉnh</a> · <a href="item-form.html">Sửa</a></td>
+            </tr>
+            <tr>
+              <td>Gạo</td><td>Kho</td><td>5 kg</td><td>1 kg</td>
+              <td>— <span class="badge badge-ok">Không theo dõi hạn</span></td>
+              <td><a href="stock-adjust.html">Điều chỉnh</a> · <a href="item-form.html">Sửa</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

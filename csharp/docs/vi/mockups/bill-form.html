@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Thêm hóa đơn — BillCycle</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">BillCycle</a>
+      <nav>
+        <a href="dashboard.html">Đến hạn</a>
+        <a class="active" href="bills.html">Hóa đơn</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <h1>Thêm hóa đơn</h1>
+      <form class="panel form-grid" action="bills.html">
+        <div class="full"><label>Tên khoản</label><input value="Internet VNPT" /></div>
+        <div><label>Nhóm</label><select><option>Tiện ích</option><option>Nhà ở</option><option>Giải trí</option></select></div>
+        <div><label>Số tiền (VND)</label><input value="250000" /></div>
+        <div><label>Chu kỳ</label><select><option>Hàng tháng</option><option>Hàng tuần</option><option>Hàng năm</option></select></div>
+        <div><label>Ngày đến hạn (1–28)</label><input value="15" /></div>
+        <div class="full"><label>Ghi chú</label><textarea rows="3">Gói gia đình</textarea></div>
+        <div class="full toolbar">
+          <button class="btn btn-primary btn-small" type="submit">Lưu hóa đơn</button>
+          <a class="btn btn-ghost btn-small" href="bills.html">Hủy</a>
+        </div>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

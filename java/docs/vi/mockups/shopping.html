@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Đi chợ — PantryKeep</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">PantryKeep</a>
+      <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="items.html">Kho</a>
+        <a class="active" href="shopping.html">Đi chợ</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <h1>Danh sách đi chợ</h1>
+      <p class="muted">Thành viên được tick Đã mua. Chỉ Chủ hộ nhập kho.</p>
+      <section class="panel">
+        <table>
+          <thead><tr><th>Đã mua</th><th>Món</th><th>Đề xuất</th><th>Tồn / ngưỡng</th></tr></thead>
+          <tbody>
+            <tr><td><input type="checkbox" /></td><td>Sữa tươi</td><td>1 hộp</td><td>1 / 1 hộp</td></tr>
+            <tr><td><input type="checkbox" checked /></td><td>Nước mắm</td><td>1 chai</td><td>0 / 1 chai</td></tr>
+          </tbody>
+        </table>
+        <div class="toolbar" style="margin-top:16px">
+          <input placeholder="Số lượng thực nhận" style="max-width:200px" value="2" />
+          <button class="btn btn-primary btn-small">Nhập kho (Chủ hộ)</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
