@@ -14,3 +14,8 @@ Mở từng project như một repo độc lập: `java/` hoặc `csharp/`.
 [![Java CI](https://github.com/D-nice69/twinstack/actions/workflows/java-ci.yml/badge.svg)](https://github.com/D-nice69/twinstack/actions/workflows/java-ci.yml)
 
 GitHub Actions chạy `mvn test` cho `java/` mỗi lần push lên `main` hoặc mở pull request. Workflow: [`.github/workflows/java-ci.yml`](.github/workflows/java-ci.yml).
+
+| Tài liệu | Nội dung |
+|----------|----------|
+| [`docs/ci-cd.md`](docs/ci-cd.md) | Luồng CI hiện tại, đọc kết quả, xử lý khi đỏ, kế hoạch CD |
+| [`docs/aws-infra.md`](docs/aws-infra.md) | Kế hoạch hạ tầng AWS free tier + Terraform, lộ trình bước A–E |

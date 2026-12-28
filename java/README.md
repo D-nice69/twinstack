@@ -21,6 +21,8 @@ mvn test
 
 Kỳ vọng: `Tests run: 44, Failures: 0` và `BUILD SUCCESS`. Test dùng file SQLite tạm, không đụng `data/pantry.db`.
 
+GitHub Actions chạy cùng lệnh test mỗi lần push — xem [`../docs/ci-cd.md`](../docs/ci-cd.md). Kế hoạch deploy AWS: [`../docs/aws-infra.md`](../docs/aws-infra.md).
+
 ## Chạy
 
 ```bash
