@@ -28,7 +28,7 @@ New or edited **user-visible** strings must not be hardcoded in Java, C#, templa
 One basename per product; locale is a suffix, not a second hard-coded copy in code.
 
 - Java (Spring): `java/src/main/resources/messages.properties` (default `vi`) and later `messages_en.properties`
-- C# (when BillCycle UI exists): `.resx` beside the UI, same key names where the concept matches
+- C# (BillCycle): business errors and console text in `csharp/src/BillCycle.Application/Resources/Messages.resx`; React labels in `csharp/web/src/locales/vi.json`. Same key names where the concept matches
 
 Key format: `area.screen.element` or `error.domain.field`, lowercase dotted, English words: `items.list.empty`, `error.item.name.blank`.
 

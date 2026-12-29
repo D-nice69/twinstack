@@ -1,0 +1,51 @@
+---
+description: BillCycle test conventions - which test type, naming, database and clock in tests
+globs: csharp/tests/**/*.cs, csharp/web/**/*.test.ts, csharp/web/**/*.test.tsx
+alwaysApply: false
+---
+
+# Tests
+
+## Which test
+
+| Change | Required tests |
+|---|---|
+| Due date, amount, status rule | `BillCycle.Domain.Tests`, no database |
+| Use case, query, migration, index | `BillCycle.Application.Tests` on real SQLite |
+| Endpoint, auth, error mapping | `BillCycle.Api.Tests` with `WebApplicationFactory` |
+| React screen or form | Vitest + Testing Library, API mocked with MSW |
+
+Write the lowest level that proves the AC. Every write endpoint also needs a 403 test for `VIEWER`.
+
+## Style
+
+- Name: `Method_WhenCondition_ExpectedResult`. AC or FR ID in a comment above
+- Arrange, Act, Assert with one behaviour per test. Several inputs: `[Theory]`
+- Use xUnit `Assert`. FluentAssertions 8+ is not free for commercial use
+- Use the SRS sample data: Internet VNPT 250.000, Netflix 260.000, today 19/12/2026
+
+```csharp
+// AC-08-06
+[Fact]
+public void ChangeDueDay_WhenDecemberAlreadyPaid_NextPeriodIsInJanuary()
+{
+    var today = new DateOnly(2026, 12, 19);
+    var bill = Bills.InternetPaidThrough(new DateOnly(2026, 12, 15));
+
+    bill.ChangeSchedule(dueDay: 20, today);
+
+    Assert.Equal(new DateOnly(2027, 1, 20), bill.NextDueDate);
+}
+```
+
+## Database and clock
+
+- Use SQLite in-memory with an open connection, or a temp file. Not the EF Core InMemory provider: it ignores unique indexes and transactions
+- Build the schema with `Migrate()` so migrations are tested too
+- Each test owns its data. Never touch `data/bills.db`
+- Fix time with a `FakeTimeProvider`. No `DateTime.Now`, no `Thread.Sleep`
+- Cover the edges: 31/12 → 01/01, 28/02, and 00:30 Vietnam time, which is still the previous day in UTC
+
+## Mocks
+
+- Mock only what is outside the process (email, Google). Never mock `DbContext` or Domain types

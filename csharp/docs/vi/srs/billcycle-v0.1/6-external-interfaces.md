@@ -28,13 +28,13 @@
 
 | Component Name | Version | Purpose | Interface Type |
 |----------------|---------|---------|---------------|
-| Microsoft.EntityFrameworkCore.Sqlite | 11.0.1 | Đọc/ghi `data/bills.db` | EF Core |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.16 | Đọc/ghi `data/bills.db` | EF Core |
 | Google OAuth 2.0 | API hiện hành | Đăng nhập bên thứ ba | HTTPS redirect |
-| ASP.NET Core Health Checks | 11.0.1 | `GET /health` | HTTP local |
+| ASP.NET Core Health Checks | 10.0.16 | `GET /health` | HTTP local |
 
 **Interface Details:**
 - **Protocol:** HTTPS với Google; HTTP localhost với trình duyệt
-- **Data Format:** HTML form; Google userinfo JSON
+- **Data Format:** JSON giữa React và `/api/v1`; Google userinfo JSON
 - **Service Level:** lịch 7 ngày ≤ 200 ms với ≤ 200 hóa đơn
 - **Security:** client secret trong biến môi trường; cookie auth `HttpOnly`; antiforgery token trên POST
 

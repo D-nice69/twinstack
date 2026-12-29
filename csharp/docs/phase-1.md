@@ -507,7 +507,7 @@ for (var i = 0; i < 7; i++)
 
 Phase 1 **bắt buộc MONTHLY**. WEEKLY / YEARLY làm nếu còn sức.
 
-YEARLY cần thêm tháng đến hạn — SRS chưa bắt field đó. Nếu làm sớm, có thể tạm dùng tháng của `today`.
+YEARLY cần thêm tháng đến hạn: SRS đã có field `dueMonth` (1–12). Phase 1 chưa bắt buộc; Phase 1b sẽ thêm cùng với test.
 
 ### Khung `Domain/DueDateCalculator.cs`
 

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BillCycle.Application/BillCycle.Application.csproj" />
+    <Project Path="src/BillCycle.Cli/BillCycle.Cli.csproj" />
+    <Project Path="src/BillCycle.Domain/BillCycle.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BillCycle.Application.Tests/BillCycle.Application.Tests.csproj" />
+    <Project Path="tests/BillCycle.Domain.Tests/BillCycle.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

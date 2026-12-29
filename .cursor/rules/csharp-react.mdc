@@ -1,0 +1,45 @@
+---
+description: BillCycle React + TypeScript patterns for csharp/web
+globs: csharp/web/**/*.ts, csharp/web/**/*.tsx
+alwaysApply: false
+---
+
+# React (csharp/web)
+
+## Structure
+
+- Stack: Vite, React Router, TanStack Query, react-i18next, Vitest
+- By feature: `src/features/{bills,periods,payees,reports,auth}/`; shared parts in `src/shared/`
+- Function components only. Pages load data; smaller components receive props
+
+## Data
+
+- TypeScript `strict`. No `any`, no `as` to silence an error
+- API types are generated from the OpenAPI file, not written by hand
+- Server data lives in TanStack Query, not copied into `useState`. After a write, invalidate the affected queries
+- `useEffect` is not for fetching or for values that can be computed while rendering
+- All calls go through one client that sends the cookie and antiforgery token and parses `ProblemDetails`
+
+## Money and dates
+
+- React displays numbers; it does not recompute totals or due dates. The API is the source
+- API dates are `YYYY-MM-DD` strings
+
+```ts
+// BAD: parsed as UTC, can show the previous day in some time zones
+new Date("2026-12-15").toLocaleDateString("vi-VN");
+
+// GOOD
+const [y, m, d] = "2026-12-15".split("-");
+const label = `${d}/${m}/${y}`;
+```
+
+- Currency: `Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" })`
+
+## UI
+
+- Labels come from `src/locales/vi.json`; business errors show `detail` from the API
+- Every data view handles loading, error, empty and success
+- Disable the submit button while a request is pending. The API still rejects duplicates by itself
+- Hide actions `VIEWER` cannot use, and still rely on the API for the 403
+- Inputs have a `<label>`; overdue is shown with text, not colour alone

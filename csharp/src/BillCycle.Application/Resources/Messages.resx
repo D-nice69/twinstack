@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="error.bill.amount.invalid" xml:space="preserve"><value>Số tiền phải là số nguyên VND lớn hơn 0.</value></data>
+  <data name="error.bill.name.blank" xml:space="preserve"><value>Tên hóa đơn không được để trống.</value></data>
+  <data name="error.bill.name.too_long" xml:space="preserve"><value>Tên hóa đơn tối đa 80 ký tự.</value></data>
+  <data name="error.bill.name.duplicate" xml:space="preserve"><value>Tên hóa đơn đã tồn tại.</value></data>
+  <data name="error.bill.due_day.monthly" xml:space="preserve"><value>Ngày đến hạn tháng phải từ 1 đến 28.</value></data>
+  <data name="error.bill.due_day.weekly" xml:space="preserve"><value>Ngày đến hạn tuần phải từ 1 (Thứ Hai) đến 7 (Chủ nhật).</value></data>
+  <data name="error.bill.due_month.required" xml:space="preserve"><value>Chu kỳ năm cần tháng đến hạn từ 1 đến 12.</value></data>
+  <data name="error.bill.not_active" xml:space="preserve"><value>Chỉ hóa đơn đang theo dõi mới thực hiện được thao tác này.</value></data>
+  <data name="error.bill.not_paused" xml:space="preserve"><value>Chỉ hóa đơn đang tạm dừng mới tiếp tục được.</value></data>
+  <data name="error.bill.already_cancelled" xml:space="preserve"><value>Hóa đơn đã hủy.</value></data>
+  <data name="error.input.invalid" xml:space="preserve"><value>Giá trị nhập không hợp lệ.</value></data>
+  <data name="menu.title" xml:space="preserve"><value>BillCycle</value></data>
+  <data name="menu.add" xml:space="preserve"><value>1. Thêm hóa đơn</value></data>
+  <data name="menu.list" xml:space="preserve"><value>2. Xem danh sách</value></data>
+  <data name="menu.due" xml:space="preserve"><value>3. Xem đến hạn 7 ngày</value></data>
+  <data name="menu.pay" xml:space="preserve"><value>4. Đánh dấu đã trả</value></data>
+  <data name="menu.void" xml:space="preserve"><value>5. Hoàn tác thanh toán</value></data>
+  <data name="menu.pause" xml:space="preserve"><value>6. Tạm dừng</value></data>
+  <data name="menu.resume" xml:space="preserve"><value>7. Tiếp tục</value></data>
+  <data name="menu.cancel" xml:space="preserve"><value>8. Hủy hóa đơn</value></data>
+  <data name="menu.report" xml:space="preserve"><value>9. Báo cáo tháng</value></data>
+  <data name="menu.exit" xml:space="preserve"><value>0. Thoát</value></data>
+  <data name="form.bill_name" xml:space="preserve"><value>Tên hóa đơn: </value></data>
+  <data name="form.resume_choice" xml:space="preserve"><value>Kỳ trong lúc dừng (1 bỏ qua, 2 vẫn nợ): </value></data>
+  <data name="form.month" xml:space="preserve"><value>Tháng (MM/yyyy, trống = tháng này): </value></data>
+  <data name="bill.paid" xml:space="preserve"><value>Đã ghi nhận trả {0}.</value></data>
+  <data name="bill.voided" xml:space="preserve"><value>Đã hoàn tác thanh toán gần nhất của {0}.</value></data>
+  <data name="bill.paused" xml:space="preserve"><value>Đã tạm dừng {0}.</value></data>
+  <data name="bill.resumed" xml:space="preserve"><value>Đã tiếp tục {0}.</value></data>
+  <data name="bill.cancelled" xml:space="preserve"><value>Đã hủy {0}.</value></data>
+  <data name="bill.not_found" xml:space="preserve"><value>Không tìm thấy hóa đơn.</value></data>
+  <data name="report.paid" xml:space="preserve"><value>Đã trả: {0}</value></data>
+  <data name="report.overdue" xml:space="preserve"><value>Quá hạn: {0} | {1} | {2}</value></data>
+  <data name="report.upcoming" xml:space="preserve"><value>Chưa đến hạn: {0} | {1} | {2}</value></data>
+  <data name="error.period.already_paid" xml:space="preserve"><value>Kỳ đến hạn {1} của {0} đã được đánh dấu đã trả.</value></data>
+  <data name="error.period.not_found" xml:space="preserve"><value>Không tìm thấy kỳ hạn.</value></data>
+  <data name="error.period.not_unpaid" xml:space="preserve"><value>Chỉ kỳ chưa trả mới bỏ qua được.</value></data>
+  <data name="error.period.not_skipped" xml:space="preserve"><value>Kỳ này không ở trạng thái bỏ qua.</value></data>
+  <data name="error.payment.not_found" xml:space="preserve"><value>Không tìm thấy thanh toán.</value></data>
+  <data name="error.payment.already_voided" xml:space="preserve"><value>Thanh toán này đã được hoàn tác.</value></data>
+  <data name="error.payment.paid_on.future" xml:space="preserve"><value>Ngày trả không được sau hôm nay.</value></data>
+  <data name="error.bill.first_due.mismatch" xml:space="preserve"><value>Kỳ đầu tiên phải trùng với ngày đến hạn của hóa đơn.</value></data>
+  <data name="error.bill.first_due.too_old" xml:space="preserve"><value>Kỳ đầu tiên chỉ được lùi tối đa 12 kỳ.</value></data>
+  <data name="menu.prompt" xml:space="preserve"><value>Chọn: </value></data>
+  <data name="menu.need_number" xml:space="preserve"><value>Hãy nhập số.</value></data>
+  <data name="menu.unknown" xml:space="preserve"><value>Lựa chọn không hợp lệ.</value></data>
+  <data name="form.name" xml:space="preserve"><value>Tên: </value></data>
+  <data name="form.category" xml:space="preserve"><value>Nhóm (1 nhà ở, 2 tiện ích, 3 giải trí, 4 khác): </value></data>
+  <data name="form.amount" xml:space="preserve"><value>Số tiền: </value></data>
+  <data name="form.cycle" xml:space="preserve"><value>Chu kỳ (1 tuần, 2 tháng, 3 năm): </value></data>
+  <data name="form.due_day" xml:space="preserve"><value>Ngày đến hạn: </value></data>
+  <data name="form.due_month" xml:space="preserve"><value>Tháng đến hạn: </value></data>
+  <data name="bill.added" xml:space="preserve"><value>Đã thêm {0}. Kỳ tới: {1}</value></data>
+  <data name="list.empty" xml:space="preserve"><value>Chưa có hóa đơn.</value></data>
+  <data name="due.empty" xml:space="preserve"><value>Không có hóa đơn đến hạn.</value></data>
+  <data name="due.overdue" xml:space="preserve"><value>Quá hạn</value></data>
+  <data name="due.upcoming" xml:space="preserve"><value>Đến hạn</value></data>
+</root>

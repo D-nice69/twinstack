@@ -49,19 +49,20 @@ graph TB
 - Windows 11 / Ubuntu 24.04 nếu reviewer chạy `dotnet run` — `[Cần xác nhận]` khi demo ngoài máy học
 
 **Software Components:**
-- .NET 11 SDK (STS mới nhất tại 12/2026; máy học hiện có .NET 10 SDK — cần cài .NET 11 trước khi implement)
-- ASP.NET Core 11 Razor Pages
+- .NET 10 SDK (LTS, đã cài trên máy học). .NET 10 và .NET 11 cùng hết hỗ trợ ngày 14/11/2028 nên không cần nâng
+- ASP.NET Core 10 Web API (Controllers)
+- React + TypeScript (Vite) cho giao diện
 - Trình duyệt Chrome, Safari, Edge bản hiện hành
 - SQLite file local
 
 ### 2.4 Design and Implementation Constraints
 
 **Technology Constraints:**
-- **Programming Languages:** C# 14 trên .NET 11
-- **Databases:** SQLite, file `data/bills.db`, EF Core Sqlite 11.0.1
-- **Frameworks:** ASP.NET Core 11 Razor Pages, ASP.NET Core Identity, Google authentication handler
+- **Programming Languages:** C# 14 trên .NET 10; TypeScript cho giao diện
+- **Databases:** SQLite, file `data/bills.db`, EF Core Sqlite 10.0.16
+- **Frameworks:** ASP.NET Core 10 Web API (Controllers), ASP.NET Core Identity, Google authentication handler, React
 - **Tiền:** `decimal`, đơn vị VND, không dùng `double`
-- **UI:** Razor Pages tiếng Việt; mockup HTML để review trước khi code
+- **UI:** React SPA tiếng Việt, gọi JSON `/api/v1`; mockup HTML để review trước khi code
 
 **Corporate/Regulatory Policies:**
 - BillCycle không thực hiện chuyển tiền
@@ -79,4 +80,4 @@ graph TB
 
 **Dependencies:**
 - Google OAuth Client ID/Secret — TBD lúc implement; thiếu cấu hình thì form email vẫn dùng được
-- Cài .NET 11 SDK trên máy học
+- Node.js và pnpm để chạy giao diện React

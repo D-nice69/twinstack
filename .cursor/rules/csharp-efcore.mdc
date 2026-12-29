@@ -1,0 +1,50 @@
+---
+description: BillCycle EF Core patterns - DbContext, queries, transactions, migrations
+globs: csharp/src/BillCycle.Application/**/*.cs
+alwaysApply: false
+---
+
+# EF Core
+
+## Model
+
+- One `IEntityTypeConfiguration<T>` per entity. No mapping attributes on Domain classes
+- Money: value converter `decimal` ↔ `long`, because SQLite has no native decimal
+- Enums are stored as strings
+- Rules the database must guard get a unique index, e.g. `BillPeriod(BillId, DueDate)`
+- `BillPeriod.Version` is a concurrency token. Increase it on every change; map `DbUpdateConcurrencyException` to a conflict error
+- Delete behaviour is `Restrict`. Payments are voided, never deleted
+
+## Queries
+
+- `DbContext` already is the repository and unit of work. Do not wrap it in another one
+- Reads: `AsNoTracking()` and `Select` into a DTO. No lazy loading, no query inside a loop
+- Filter, sort and sum in the database, not after `ToListAsync()`
+
+```csharp
+// BAD: loads every payment, then sums in memory
+var total = (await db.Payments.ToListAsync(ct)).Where(p => p.PaidOn >= from).Sum(p => p.Amount);
+
+// GOOD
+var due = await db.BillPeriods.AsNoTracking()
+    .Where(p => p.Status == PeriodStatus.Unpaid && p.DueDate <= until)
+    .OrderBy(p => p.DueDate)
+    .Select(p => new DuePeriodDto(p.Id, p.Bill.Name, p.DueDate, p.ExpectedAmount))
+    .ToListAsync(ct);
+```
+
+If a query on a converted column does not translate, check the generated SQL before moving work into memory.
+
+## Writes
+
+- One use case = one `SaveChangesAsync`, which is already a transaction. Open an explicit transaction only when two saves are unavoidable
+- Load the entity, call a Domain method, save. Do not set `Status` from outside the entity
+- Writes must be safe to retry: the same request twice gives one payment
+
+## Migrations
+
+- Create with `dotnet ef migrations add <Name>` and read the generated file before applying
+- Never edit a migration that is already committed; add a new one
+- Do not use `EnsureCreated` in the app
+- New required column: give existing rows a value in the same migration
+- Queries stay provider-neutral. AWS uses Aurora DSQL (PostgreSQL), so avoid SQLite-only SQL

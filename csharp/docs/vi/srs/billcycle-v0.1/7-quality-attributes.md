@@ -37,7 +37,7 @@ BillCycle là app cá nhân, ít bản ghi. NFR vẫn đo được để giải 
 - **Access Control:** trừ `/login`, `/register`, `/signin-google`, static files, mọi trang cần đăng nhập
 - **Authentication:** Identity cookie + Google; seed admin vẫn qua form login
 - **Authorization:** `VIEWER` bị 403 khi POST tạo bill, đánh dấu đã trả, tạm dừng, hủy, gán vai
-- **Data Security:** mật khẩu hash Identity mặc định (PBKDF2 hoặc bản Identity .NET 11); không log mật khẩu
+- **Data Security:** mật khẩu hash Identity mặc định (PBKDF2); không log mật khẩu
 - **Privacy:** Người xem không xem hash hay Google subject
 
 **Compliance:**

@@ -8,6 +8,18 @@
 
 BillCycle là ứng dụng web local giúp **một hộ** theo dõi hóa đơn và subscription định kỳ: tiền nhà, tiền internet, Netflix. Hệ thống tính ngày đến hạn, cho đánh dấu đã trả, tạm dừng/hủy, và báo cáo chi theo tháng.
 
+Bản kế tiếp: [BillCycle v0.2](../billcycle-v0.2/README.md) (sổ kỳ hạn, hóa đơn biến động, VietQR).
+
+## Thay đổi ngày 29/12/2026
+
+| Nội dung | Vị trí |
+|----------|--------|
+| .NET 11 → .NET 10; Razor Pages → ASP.NET Core Web API + React | mục 1, 2, 6, 7, 9 |
+| Thêm `dueMonth` cho chu kỳ YEARLY | mục 5, UC-05, F-02 |
+| Đánh dấu đã trả phải gửi `periodDueDate`; thêm unique index | mục 5, UC-07, F-04 |
+| Tên của bill CANCELLED được dùng lại | mục 5, UC-05, F-02 |
+| Thống nhất định nghĩa "còn nợ" | mục 5, UC-09, F-06 |
+
 ## Mục lục
 
 | Mục | File |

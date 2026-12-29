@@ -61,7 +61,8 @@ Khi OWNER lưu form hợp lệ, hệ thống lưu bill ACTIVE và tính nextDueD
 **Acceptance Criteria:**
 - Hôm nay 19/12/2026, dueDay 15 MONTHLY → nextDueDate 15/01/2027
 - Hôm nay 19/12/2026, dueDay 20 MONTHLY → nextDueDate 20/12/2026
-- Tên trùng bị từ chối
+- Hôm nay 19/12/2026, YEARLY dueDay 10 dueMonth 3 → nextDueDate 10/03/2027
+- Tên trùng với bill ACTIVE hoặc PAUSED bị từ chối; trùng với bill CANCELLED thì được
 
 **Error Handling:**
 - Field sai: không lưu
@@ -74,10 +75,11 @@ Khi OWNER lưu form hợp lệ, hệ thống lưu bill ACTIVE và tính nextDueD
 
 | Data Element | Type | Required | Validation Rules |
 |--------------|------|----------|------------------|
-| name | string | Yes | 1–80 unique |
+| name | string | Yes | 1–80, unique theo BR-05-04 |
 | amount | decimal | Yes | VND nguyên > 0 |
 | cycle | enum | Yes | WEEKLY/MONTHLY/YEARLY |
 | dueDay | int | Yes | theo cycle |
+| dueMonth | int | Khi YEARLY | 1–12 |
 
 **Output Data:**
 

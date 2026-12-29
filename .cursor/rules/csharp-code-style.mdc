@@ -1,0 +1,48 @@
+---
+description: BillCycle C# style, project boundaries and domain rules (money, dates, errors)
+globs: csharp/**/*.cs, csharp/**/*.csproj, csharp/Directory.Build.props
+alwaysApply: false
+---
+
+# C# style and domain
+
+## Project boundaries
+
+| Project | Holds | May reference |
+|---|---|---|
+| `BillCycle.Domain` | Entities, enums, due-date and amount rules | Nothing (no NuGet packages) |
+| `BillCycle.Application` | Use cases, `DbContext`, migrations, `Messages.resx` | Domain |
+| `BillCycle.Api` | Controllers, auth, HTTP mapping | Application |
+| `BillCycle.Cli` | Console menu | Application |
+
+- Business rules live in Domain, never in a controller, the menu or React
+- Do not name a project or namespace `BillCycle.Console`: it hides `System.Console`
+- No MediatR, AutoMapper, generic repository or CQRS. Call the use-case class directly and map by hand
+
+## Language
+
+- .NET 10, nullable enabled, warnings are errors. Fix the cause; do not add `!` or `#pragma` to silence it
+- File-scoped namespaces, one public type per file, `sealed` by default
+- `record` for DTOs and value objects, `class` with private setters for entities
+- Constructor injection only. No service locator, no static mutable state
+- I/O is `async` end to end and passes `CancellationToken`. Never `.Result`, `.Wait()` or `async void`
+
+## Money and dates
+
+- Money is `decimal`, whole VND, never `double` or `float`. State the rounding mode explicitly
+- Due dates are `DateOnly`. Timestamps are UTC `DateTimeOffset`
+- Domain methods take `DateOnly today` as a parameter. Application gets it from `TimeProvider`, converted to `Asia/Ho_Chi_Minh`
+
+```csharp
+// BAD: depends on the machine clock and time zone, cannot be tested
+if (period.DueDate < DateOnly.FromDateTime(DateTime.Now)) { }
+
+// GOOD
+public bool IsOverdue(DateOnly today) => Status == PeriodStatus.Unpaid && DueDate < today;
+```
+
+## Errors
+
+- A broken business rule throws `DomainException(code, args)` with a key such as `error.period.already_paid`
+- Text for that key is in `Messages.resx`. No Vietnamese sentence in new C# code. `docs/phase-1.md` still uses literals; Phase 1b moves them
+- Never catch `Exception` just to hide it. Never log passwords, secrets or bank account numbers

@@ -61,7 +61,8 @@ Khi OWNER xác nhận đã trả bill ACTIVE, hệ thống insert Payment và c�
 **Acceptance Criteria:**
 - MONTHLY dueDay 15: 15/12 → 15/01 năm sau
 - WEEKLY: +7 ngày
-- YEARLY: +1 năm cùng dueDay
+- YEARLY: +1 năm cùng dueDay và dueMonth
+- Gửi hai lần cùng `periodDueDate` 15/12/2026 → một Payment, nextDueDate 15/01/2027
 
 **Error Handling:**
 - paidOn > today: `Ngày trả không được sau hôm nay.`
@@ -74,6 +75,7 @@ Khi OWNER xác nhận đã trả bill ACTIVE, hệ thống insert Payment và c�
 
 | Data Element | Type | Required | Validation Rules |
 |--------------|------|----------|------------------|
+| periodDueDate | date | Yes | = nextDueDate hiện tại |
 | amount | decimal | Yes | VND > 0 |
 | paidOn | date | Yes | ≤ today |
 

@@ -24,7 +24,7 @@
 ### 1.3 Project Scope
 
 **Software Purpose:**
-Khi **Chủ tài khoản** mở BillCycle, hệ thống hiện các khoản đến hạn trong 7 ngày và 30 ngày: tiền nhà 8.000.000 ₫ ngày 05, internet 250.000 ₫ ngày 15, Netflix 260.000 ₫ ngày 20. Chủ tài khoản đánh dấu đã trả; hệ thống ghi nhận thanh toán và tính kỳ đến hạn tiếp theo. **Người xem** chỉ mở lịch đến hạn và báo cáo tháng. Mục tiêu học: xây web C# hoàn chỉnh (auth, phân quyền, EF Core SQLite, Razor Pages, `decimal` tiền VND) đủ để demo.
+Khi **Chủ tài khoản** mở BillCycle, hệ thống hiện các khoản đến hạn trong 7 ngày và 30 ngày: tiền nhà 8.000.000 ₫ ngày 05, internet 250.000 ₫ ngày 15, Netflix 260.000 ₫ ngày 20. Chủ tài khoản đánh dấu đã trả; hệ thống ghi nhận thanh toán và tính kỳ đến hạn tiếp theo. **Người xem** chỉ mở lịch đến hạn và báo cáo tháng. Mục tiêu học: xây web C# hoàn chỉnh (auth, phân quyền, EF Core SQLite, ASP.NET Core Web API, React + TypeScript, `decimal` tiền VND) đủ để demo.
 
 **Major Features:**
 - F-01 Xác thực và phân quyền
@@ -50,6 +50,6 @@ Khi **Chủ tài khoản** mở BillCycle, hệ thống hiện các khoản đ�
 | Reference ID | Title | Version | Date | Source/URL |
 |--------------|-------|---------|------|------------|
 | REF-01 | .NET 11 STS / .NET 10 LTS support policy | — | 08/12/2026 | https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core |
-| REF-02 | ASP.NET Core 11 / EF Core Sqlite | 11.0.1 | 08/12/2026 | https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite/ |
+| REF-02 | ASP.NET Core 10 / EF Core Sqlite | 10.0.16 | 29/12/2026 | https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite/ |
 | REF-03 | Mockup HTML BillCycle | v0.1 | 19/12/2026 | `docs/vi/mockups/index.html` |
 | REF-04 | SRS PantryKeep | v0.1-draft | 19/12/2026 | project Java riêng: `../java/docs/vi/srs/pantrykeep-v0.1/README.md` |

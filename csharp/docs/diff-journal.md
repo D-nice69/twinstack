@@ -17,4 +17,9 @@ Template:
 
 ## Log
 
+## 2026-12-29 — Phase 1 đến 3 — console + SQLite
+- C#: solution tách Domain / Application / Cli. Kỳ hạn lưu từng dòng. Trả, hoàn tác, tạm dừng chạy trên console.
+- Mình hiểu thêm: tiền lưu `long` trong SQLite vì SQLite không có kiểu decimal.
+- Câu hỏi còn mở: Web API và React.
+
 <!-- Bắt đầu ghi từ đây -->

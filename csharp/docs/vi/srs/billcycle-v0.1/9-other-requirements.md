@@ -17,8 +17,8 @@
 ### 9.2 Installation and Configuration
 
 **Installation Requirements:**
-- Cài .NET 11 SDK
-- Tại `csharp/`: `dotnet run`
+- Cài .NET 10 SDK, Node.js và pnpm
+- Chạy API bằng `dotnet run`, chạy giao diện React bằng `pnpm dev` ở terminal thứ hai
 - Mở URL do Kestrel in ra, mặc định `http://localhost:5080` — `[Cần xác nhận]` cổng lúc scaffold để không đụng PantryKeep `8080`
 - Demo: `admin@local` / mật khẩu seed trong README; đề xuất `Admin@local1`
 

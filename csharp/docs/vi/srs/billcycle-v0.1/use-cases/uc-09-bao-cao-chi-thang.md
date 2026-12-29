@@ -73,7 +73,7 @@ Mở `/reports`, chọn `12/2026`.
 | Rule ID | Description |
 |---------|-------------|
 | BR-09-01 | Tổng đã trả = tổng Payment.amount theo paidOn trong tháng |
-| BR-09-02 | Còn nợ = bill ACTIVE có nextDueDate trong tháng hoặc quá hạn |
+| BR-09-02 | Còn nợ = bill ACTIVE có nextDueDate ≤ ngày cuối tháng đang xem. Tách hai nhóm: "Quá hạn" (nextDueDate < hôm nay) và "Chưa đến hạn" (còn lại) |
 | BR-09-03 | VIEWER xem được báo cáo |
 | BR-09-04 | Tiền hiển thị VND |
 
@@ -84,7 +84,7 @@ Mở `/reports`, chọn `12/2026`.
 | Req ID | Requirement Description |
 |--------|--------------------------|
 | FR-06-01 | Báo cáo tháng trả tổng đã trả và chi tiết Payment |
-| FR-06-02 | Báo cáo liệt kê khoản ACTIVE chưa trả đến hạn trong tháng |
+| FR-06-02 | Báo cáo liệt kê khoản còn nợ theo BR-09-02 |
 | FR-06-03 | VIEWER mở được /reports |
 
 ---

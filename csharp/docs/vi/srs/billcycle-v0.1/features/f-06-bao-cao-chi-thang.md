@@ -50,7 +50,7 @@ Chủ tài khoản và Người xem xem tổng đã trả trong tháng và các 
 | Req ID | Requirement Description | Priority | Status |
 |--------|------------------------|----------|--------|
 | FR-06-01 | Tổng đã trả theo paidOn trong tháng | High | Draft |
-| FR-06-02 | Liệt kê khoản ACTIVE còn nợ | High | Draft |
+| FR-06-02 | Liệt kê khoản còn nợ theo BR-09-02, tách "Quá hạn" và "Chưa đến hạn" | High | Draft |
 | FR-06-03 | VIEWER xem được báo cáo | High | Draft |
 
 **FR-06-01: Tổng đã trả**

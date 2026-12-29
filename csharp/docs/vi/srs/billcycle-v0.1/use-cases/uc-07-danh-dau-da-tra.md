@@ -64,10 +64,10 @@ Chủ tài khoản nhấn **Đã trả** trên dashboard hoặc trang hóa đơn
 ## 4. Exception Flows (Error Handling)
 
 ### 4.1 Exception A: Trả trùng kỳ
-**Condition:** Đã có Payment cho periodDueDate đó
+**Condition:** `periodDueDate` client gửi lên đã có Payment, ví dụ nhấn Đã trả hai lần hoặc mở hai tab
 
 **Steps:**
-1. Từ chối
+1. Từ chối; không ghi Payment cho kỳ 15/01/2027
 2. Hiện `Kỳ đến hạn 15/12/2026 của Internet VNPT đã được đánh dấu đã trả.`
 
 ### 4.2 Exception B: Người xem nhấn Đã trả
@@ -95,6 +95,7 @@ Chủ tài khoản nhấn **Đã trả** trên dashboard hoặc trang hóa đơn
 | BR-07-03 | MONTHLY: nextDueDate mới = cùng dueDay tháng sau |
 | BR-07-04 | YEARLY: nextDueDate mới = cùng ngày năm sau |
 | BR-07-05 | paidOn không được sau hôm nay |
+| BR-07-06 | Client phải gửi `periodDueDate` đang hiển thị. Hệ thống chỉ ghi khi giá trị này bằng `nextDueDate` hiện tại |
 
 ---
 
@@ -115,6 +116,7 @@ Chủ tài khoản nhấn **Đã trả** trên dashboard hoặc trang hóa đơn
 | Data Element | Type | Required | Validation Rules |
 |--------------|------|----------|------------------|
 | billId | UUID | Yes | ACTIVE |
+| periodDueDate | date | Yes | = nextDueDate hiện tại |
 | amount | decimal | Yes | VND nguyên > 0 |
 | paidOn | date | Yes | ≤ today |
 

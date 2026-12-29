@@ -25,8 +25,11 @@ erDiagram
         decimal amount
         string cycle
         int dueDay
+        int dueMonth
         date nextDueDate
         string status
+        datetime statusChangedAt
+        string statusChangedBy
         string note
     }
     PAYMENT {
@@ -61,8 +64,11 @@ erDiagram
 | bill.amount | decimal | 12,0 | VND nguyên | 1–999999999 | Số tiền mỗi kỳ |
 | bill.cycle | enum | — | — | `WEEKLY`, `MONTHLY`, `YEARLY` | Chu kỳ |
 | bill.dueDay | int | 2 | 1–28 với MONTHLY/YEARLY; 1–7 với WEEKLY (1=Thứ Hai) | xem cycle | Ngày đến hạn trong kỳ |
+| bill.dueMonth | int | 2 | 1–12 | bắt buộc với YEARLY; `null` với WEEKLY/MONTHLY | Tháng đến hạn trong năm |
 | bill.nextDueDate | date | 10 | lưu `YYYY-MM-DD`; UI `DD/MM/YYYY` | ngày hợp lệ | Kỳ chưa trả tiếp theo |
 | bill.status | enum | — | — | `ACTIVE`, `PAUSED`, `CANCELLED` | Trạng thái theo dõi |
+| bill.statusChangedAt | datetime | — | UTC | — | Lần đổi status gần nhất |
+| bill.statusChangedBy | string | 36 | UUID | user.id | Người đổi status |
 | payment.amount | decimal | 12,0 | VND | > 0 | Số tiền đã trả; mặc định = bill.amount |
 | payment.paidOn | date | 10 | `YYYY-MM-DD` | ≤ hôm nay | Ngày người dùng xác nhận đã trả |
 | payment.periodDueDate | date | 10 | `YYYY-MM-DD` | = nextDueDate lúc trả | Kỳ được tất toán |
@@ -73,12 +79,14 @@ erDiagram
 |-----------|-------------|-------------|-----------|----------|
 | RPT-01 | Đến hạn 7 ngày | Bill `ACTIVE` có `nextDueDate` từ hôm nay đến hôm nay+7, gồm cả quá hạn chưa trả | Mỗi lần mở dashboard | Chủ tài khoản, Người xem |
 | RPT-02 | Đến hạn 30 ngày | Cùng quy tắc, cửa sổ 30 ngày | Khi chọn tab 30 ngày | Chủ tài khoản, Người xem |
-| RPT-03 | Chi theo tháng | Tổng `Payment.amount` theo tháng `paidOn`, nhóm theo bill/category; tách đã trả và còn nợ quá hạn | Khi chọn tháng | Chủ tài khoản, Người xem |
+| RPT-03 | Chi theo tháng | Tổng `Payment.amount` theo tháng `paidOn`, nhóm theo bill/category; phần còn nợ theo BR-09-02, tách "quá hạn" và "chưa đến hạn" | Khi chọn tháng | Chủ tài khoản, Người xem |
 
 ### 5.4 Data Acquisition, Integrity, Retention, and Disposal
 
 **Data Integrity:**
 - **Validation:** amount là số nguyên VND > 0; dueDay trong miền theo cycle; không đánh dấu đã trả hai lần cho cùng `periodDueDate` của một bill
+- **Unique index:** `Payment(billId, periodDueDate)` để database chặn trả trùng khi hai request đến cùng lúc
+- **Tên bill:** unique trong các bill `ACTIVE` và `PAUSED`; bill `CANCELLED` không giữ tên
 - **Backups:** v0.1 không backup tự động; copy `data/bills.db` khi cần giữ demo
 
 **Data Retention:**

@@ -1,0 +1,55 @@
+---
+description: BillCycle ASP.NET Core Web API patterns - controllers, DTOs, errors, auth
+globs: csharp/src/BillCycle.Api/**/*.cs
+alwaysApply: false
+---
+
+# ASP.NET Core Web API
+
+## Controllers
+
+- `[ApiController]`, route `api/v1/...`, plural nouns. `Name` equals the Operation ID in the SRS
+- Thin: bind, call one use case, map the result. No business `if`, no `DbContext`
+- Request and response are `record` DTOs. Never return or bind an entity
+- Take `CancellationToken` in every action
+
+```csharp
+[HttpPost("{periodId:guid}/payments", Name = "payPeriod")]
+[Authorize(Policy = Policies.OwnerOnly)]
+public async Task<ActionResult<PaymentResponse>> Pay(
+    Guid periodId, PayPeriodRequest request, CancellationToken ct)
+{
+    var payment = await payPeriod.ExecuteAsync(periodId, request.Amount, request.PaidOn, ct);
+    return StatusCode(StatusCodes.Status201Created, PaymentResponse.From(payment));
+}
+```
+
+## Errors
+
+- One `IExceptionHandler` turns exceptions into `ProblemDetails`. No try/catch in actions
+- The body has `code` (the key) and `detail` (Vietnamese text from `Messages.resx`). React shows `detail`
+
+| Case | Status |
+|---|---|
+| Bad input | 400 |
+| Not signed in | 401 |
+| Wrong role | 403 |
+| Not found | 404 |
+| State conflict: already paid, already voided, stale version | 409 |
+| Unexpected | 500, no stack trace in the body |
+
+## Security
+
+- Fallback policy requires a signed-in user. Anonymous endpoints are marked `[AllowAnonymous]` one by one
+- Use named policies (`OwnerOnly`, `HouseholdMember`), not role strings in controllers
+- Auth is an `HttpOnly` cookie from ASP.NET Core Identity. No token in `localStorage`
+- API paths answer 401/403, never a redirect to a login page
+- Every unsafe method requires an antiforgery token
+- Secrets come from User Secrets or environment variables, never `appsettings.json`
+
+## Setup
+
+- Group registrations in extension methods (`AddBillCycleApplication`, `AddBillCycleAuth`); keep `Program.cs` short
+- `DbContext` and use cases are scoped. A singleton must not capture them
+- Settings use the options pattern with `ValidateOnStart()`
+- Logs use message templates: `logger.LogInformation("Paid {PeriodId}", id)`, not string interpolation

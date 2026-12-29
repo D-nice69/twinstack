@@ -1,0 +1,37 @@
+---
+description: BillCycle (csharp/) - test gate and order of work before coding any new spec, feature or bugfix
+globs: csharp/**
+alwaysApply: false
+---
+
+# BillCycle: spec → test → code
+
+Applies to `csharp/` only. Never edit `java/` for a C# task. Rules written for mimamu-web (Laravel, PHP, GitNexus, CodeGraph, Graphify, `make test`) do not apply here.
+
+## Gate: no new feature code until every step above it is done
+
+1. **Baseline green.** From `csharp/`, run `dotnet test`; add `pnpm test` in `csharp/web` once it exists. Anything red: stop, fix or report it first. Never start a new spec on a red suite.
+2. **Read the spec.** Open the feature file in `docs/vi/srs/` and list its acceptance criteria (AC). v0.2 overrides v0.1. If an AC is missing, contradictory or marked `[Cần xác nhận]`, ask or fix the SRS before coding.
+3. **Red.** Write at least one test per AC, with the AC or FR ID in a comment. Run it and confirm it fails because the behaviour is missing, not because of a typo or a broken fixture. A compile error for a type that does not exist yet counts as red.
+4. **Green.** Write the smallest change that passes.
+5. **Refactor** only while green.
+6. **Verify.** `dotnet build -warnaserror`, `dotnet test`, `dotnet format --verify-no-changes`. Show the real result; never claim a pass without running it.
+7. **Close.** Tick the item in `docs/roadmap.md`.
+
+Bugfix: same order, starting with a test that reproduces the bug.
+
+## Not allowed
+
+- Deleting, skipping or loosening a test to get green. If the spec changed, change the SRS first, then the test
+- Mixing two features in one change
+- Starting a roadmap phase while the previous one has unticked "Xong khi" items, unless the user says so
+
+## Exceptions
+
+- Docs, comments and config: no Red step, but the suite must stay green
+- Spike: allowed without tests, must be labelled spike, never merged
+- Phase 1 has no test project yet. The gate starts at Phase 1b
+
+## Learning project
+
+The user is learning C#. In a phase guide such as `docs/phase-1.md`, `TODO` blocks are the user's exercise: explain and hint, and write the solution only when asked.

@@ -58,6 +58,14 @@ Chủ tài khoản nhấn **Thêm hóa đơn**.
 1. Hệ thống đặt nextDueDate là thứ Hai gần nhất chưa qua
 2. Use case kết thúc thành công
 
+### 3.3 Alternative Flow C: Chu kỳ năm
+**Condition:** cycle = YEARLY, ví dụ bảo hiểm xe dueDay = 10, dueMonth = 3
+
+**Steps:**
+1. Form hiện thêm ô tháng đến hạn
+2. Hôm nay 19/12/2026 → nextDueDate = 10/03/2027
+3. Use case kết thúc thành công
+
 ---
 
 ## 4. Exception Flows (Error Handling)
@@ -83,9 +91,9 @@ Chủ tài khoản nhấn **Thêm hóa đơn**.
 | Rule ID | Description |
 |---------|-------------|
 | BR-05-01 | amount là số nguyên VND > 0 |
-| BR-05-02 | MONTHLY/YEARLY: dueDay 1–28 |
+| BR-05-02 | MONTHLY/YEARLY: dueDay 1–28; YEARLY bắt buộc thêm dueMonth 1–12 |
 | BR-05-03 | WEEKLY: dueDay 1–7, 1 = Thứ Hai |
-| BR-05-04 | Tên hóa đơn unique trong hộ sau trim, không phân biệt hoa thường |
+| BR-05-04 | Tên hóa đơn unique trong các bill ACTIVE và PAUSED sau trim, không phân biệt hoa thường. Tên của bill CANCELLED được dùng lại |
 | BR-05-05 | Người xem không tạo/sửa hóa đơn |
 
 ---
@@ -111,6 +119,7 @@ Chủ tài khoản nhấn **Thêm hóa đơn**.
 | amount | decimal | Yes | VND nguyên > 0 |
 | cycle | enum | Yes | WEEKLY/MONTHLY/YEARLY |
 | dueDay | int | Yes | theo cycle |
+| dueMonth | int | Khi YEARLY | 1–12 |
 | note | string | No | ≤ 200 |
 
 **Output Data:**
