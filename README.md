@@ -19,3 +19,5 @@ GitHub Actions chạy `mvn verify` (test + build jar, Java 25) cho `java/` mỗi
 |----------|----------|
 | [`docs/ci-cd.md`](docs/ci-cd.md) | Luồng CI hiện tại, đọc kết quả, xử lý khi đỏ, kế hoạch CD |
 | [`docs/aws-infra.md`](docs/aws-infra.md) | Kế hoạch hạ tầng AWS free tier + Terraform, lộ trình bước A–E |
+| [`java/infra/terraform/README.md`](java/infra/terraform/README.md) | Code Terraform PantryKeep (Java). Chưa apply AWS |
+| [`csharp/docs/aws-infra.md`](csharp/docs/aws-infra.md) | Kế hoạch AWS BillCycle; Terraform C# sẽ nằm ở `csharp/infra/terraform/` |

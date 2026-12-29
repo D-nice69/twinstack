@@ -53,7 +53,7 @@ cd web && pnpm build
 
 Kỳ vọng Maven: `Tests run: 69, Failures: 0` và `BUILD SUCCESS` (47 test domain + 22 test API). Test dùng file SQLite tạm, không đụng `data/pantry.db`.
 
-GitHub Actions chạy `mvn verify` (test + build jar) trên Java 25 mỗi lần push — xem [`../docs/ci-cd.md`](../docs/ci-cd.md). Kế hoạch deploy AWS: [`../docs/aws-infra.md`](../docs/aws-infra.md).
+GitHub Actions chạy `mvn verify` (test + build jar) trên Java 25 mỗi lần push — xem [`../docs/ci-cd.md`](../docs/ci-cd.md). Kế hoạch deploy AWS: [`../docs/aws-infra.md`](../docs/aws-infra.md). Terraform: [`infra/terraform/README.md`](infra/terraform/README.md).
 
 ## Code nằm đâu
 

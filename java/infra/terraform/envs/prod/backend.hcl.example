@@ -1,0 +1,6 @@
+# Copy thành backend.hcl sau khi bootstrap. Điền bucket từ `terraform output state_bucket`.
+bucket       = "pantrykeep-tfstate-ACCOUNT_ID"
+key          = "pantrykeep/prod/terraform.tfstate"
+region       = "ap-southeast-1"
+encrypt      = true
+use_lockfile = true

@@ -2,7 +2,7 @@
 
 ## Trạng thái
 
-**Chưa tạo tài nguyên nào trên AWS.** Tài liệu này là kế hoạch đã chốt, cập nhật dần khi làm từng bước.
+**Chưa tạo tài nguyên nào trên AWS.** Code Terraform Java đã có trong [`java/infra/terraform/`](../java/infra/terraform/README.md). Chưa `apply`. BillCycle dùng thư mục riêng `csharp/infra/terraform/` khi làm C#.
 
 | Quyết định | Giá trị |
 |-----------|---------|
@@ -46,16 +46,18 @@ flowchart LR
     Iam --> Artifact["S3: file jar, backup SQLite"]
     Iam --> Ssm["SSM Run Command"]
     User["Người dùng"] -->|"HTTPS"| Cf["CloudFront xxxx.cloudfront.net"]
-    Cf -->|"HTTP cổng 8080"| Ec2["EC2 t4g.micro: Spring Boot + SQLite"]
+    Cf -->|"file React"| Web["S3: web"]
+    Cf -->|"/api/* HTTP cổng 8080"| Ec2["EC2 t4g.micro: Spring Boot + SQLite"]
     Ssm --> Ec2
     Artifact --> Ec2
 ```
 
 | Thành phần | Vai trò | Vì sao chọn |
 |-----------|---------|-------------|
-| EC2 `t4g.micro` (1 máy) | Chạy Spring Boot | App dùng SQLite = một file trên đĩa, cần máy có ổ đĩa bền. Có trong danh sách free tier |
+| EC2 `t4g.micro` (1 máy) | Chạy Spring Boot API | App dùng SQLite = một file trên đĩa, cần máy có ổ đĩa bền. Có trong danh sách free tier |
 | EBS gp3 8 GB | Ổ đĩa chứa OS + `data/pantry.db` | Đủ cho app một hộ |
-| CloudFront | HTTPS + tên miền `*.cloudfront.net` | Có chứng chỉ sẵn, không phải mua domain |
+| S3 (web) | File React production (`pnpm build`) hoặc mockup HTML | Local UI đang tách cổng 5173; trên AWS CloudFront phục vụ file tĩnh |
+| CloudFront | HTTPS + tên miền `*.cloudfront.net`; `/api/*` và `/actuator/*` chuyển sang EC2 | Có chứng chỉ sẵn, không phải mua domain. Cùng origin nên cookie session hoạt động |
 | S3 (state) | Lưu `terraform.tfstate`, khóa bằng `use_lockfile = true` | Terraform 1.11+ khóa trên S3, không cần DynamoDB |
 | S3 (artifact) | Jar để deploy, backup SQLite hằng ngày | Rẻ, máy EC2 đọc qua IAM role |
 | SSM Run Command | Deploy không cần SSH | Không mở cổng 22 ra Internet |
@@ -105,13 +107,13 @@ Region đề xuất: `ap-southeast-1` (Singapore) — gần Việt Nam. CloudFro
 ## 5. Cấu trúc Terraform dự kiến
 
 ```text
-infra/terraform/
+java/infra/terraform/
   bootstrap/          chạy tay 1 lần từ máy học, state local
     main.tf           S3 state bucket (versioning, chặn public), OIDC provider,
                       IAM role GitHub, AWS Budgets
   envs/prod/
     backend.tf        backend "s3" { use_lockfile = true }
-    main.tf           S3 artifact, EC2, security group, IAM instance profile,
+    main.tf           S3 artifact + web, EC2, security group, IAM instance profile,
                       CloudFront
     variables.tf
     outputs.tf        URL CloudFront
@@ -128,17 +130,18 @@ infra/terraform/
 | Bước | Việc | Cần AWS | Trạng thái |
 |------|------|---------|-----------|
 | **A** | Git + GitHub + CI `mvn test` | Không | **Xong** — xem [`ci-cd.md`](ci-cd.md) |
-| **B** | Tạo tài khoản AWS; Terraform `bootstrap`; deploy thử mockup `java/docs/vi/mockups` lên S3 + CloudFront | Có | Chưa |
+| **B** | Tạo tài khoản AWS; Terraform `bootstrap`; deploy thử mockup `java/docs/vi/mockups` lên S3 + CloudFront | Có | Code Terraform đã viết; chưa `apply` |
 | **C** | Phase 5: Spring Boot API + React | Không | **Xong** — Java 25, Spring Boot 4.2.1, `/api/v1` + `/actuator/health`. UI React cổng 5173. Lên server cần `--server.address=0.0.0.0` (mặc định chỉ `127.0.0.1`) |
-| **D** | Terraform `envs/prod` (EC2 + CloudFront), `deploy.yml`, kiểm tra `/actuator/health` | Có | Chưa |
-| **E** | Phase 6 đăng nhập → public thật; backup SQLite lên S3 mỗi ngày | Có | Chưa |
+| **D** | Terraform `envs/prod` (EC2 + CloudFront), `deploy.yml`, kiểm tra `/actuator/health` | Có | Code `envs/prod` đã viết; chưa `apply`; chưa có `deploy.yml` |
+| **E** | Phase 6 đăng nhập → public thật; backup SQLite lên S3 mỗi ngày | Có | Phase 6 xong. Cron backup đã nằm trong user-data EC2; chưa chạy trên AWS |
 
 ### Checklist trước Bước B
 
 - [ ] Tạo tài khoản AWS mới (gói Free)
 - [ ] Bật MFA cho root
 - [ ] Tạo user quản trị qua IAM Identity Center, đăng nhập bằng user này
-- [ ] Cài `aws` CLI v2, `terraform` ≥ 1.11 trên máy học
+- [x] Cài `terraform` ≥ 1.11 trên máy học (Homebrew `hashicorp/tap/terraform`)
+- [x] Cài `aws` CLI v2 (Homebrew `awscli`)
 - [ ] `aws configure sso` và `aws sts get-caller-identity` chạy được
 - [ ] Chọn region `ap-southeast-1`
 
@@ -149,7 +152,7 @@ infra/terraform/
 Dừng toàn bộ chi phí:
 
 ```bash
-cd infra/terraform/envs/prod && terraform destroy
+cd java/infra/terraform/envs/prod && terraform destroy
 cd ../../bootstrap && terraform destroy
 ```
 

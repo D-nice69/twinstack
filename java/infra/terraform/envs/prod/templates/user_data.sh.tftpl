@@ -1,0 +1,89 @@
+#!/bin/bash
+set -euxo pipefail
+
+APP_DIR=/opt/pantrykeep
+JAR_KEY="${jar_key}"
+ARTIFACT_BUCKET="${artifact_bucket}"
+AWS_REGION="${aws_region}"
+CORS_PARAM="${cors_param}"
+
+dnf install -y java-25-amazon-corretto-headless sqlite awscli
+
+id pantrykeep >/dev/null 2>&1 || useradd --system --home "$APP_DIR" --shell /sbin/nologin pantrykeep
+mkdir -p "$APP_DIR/data" "$APP_DIR/releases"
+chown -R pantrykeep:pantrykeep "$APP_DIR"
+
+# Chờ Terraform ghi URL CloudFront vào SSM. Cookie/CORS cần origin HTTPS này.
+CORS_ORIGIN=""
+for _ in $(seq 1 60); do
+  if CORS_ORIGIN=$(aws ssm get-parameter --name "$CORS_PARAM" --region "$AWS_REGION" --query Parameter.Value --output text 2>/dev/null); then
+    if [ -n "$CORS_ORIGIN" ] && [ "$CORS_ORIGIN" != "None" ]; then
+      break
+    fi
+  fi
+  sleep 5
+done
+
+cat >/etc/systemd/system/pantrykeep.service <<EOF
+[Unit]
+Description=PantryKeep Spring Boot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pantrykeep
+WorkingDirectory=$APP_DIR
+Environment=AWS_REGION=$AWS_REGION
+ExecStart=/usr/bin/java --enable-native-access=ALL-UNNAMED -jar $APP_DIR/releases/pantry-keep.jar --server.address=0.0.0.0 --server.port=8080 --pantrykeep.cors.allowed-origin=$CORS_ORIGIN --pantrykeep.db-path=$APP_DIR/data/pantry.db
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+cat >/usr/local/bin/pantrykeep-deploy <<'EOF'
+#!/bin/bash
+set -euo pipefail
+APP_DIR=/opt/pantrykeep
+ARTIFACT_BUCKET=$(cat /etc/pantrykeep-artifact-bucket)
+AWS_REGION=$(cat /etc/pantrykeep-region)
+aws s3 cp "s3://$ARTIFACT_BUCKET/releases/pantry-keep.jar" "$APP_DIR/releases/pantry-keep.jar"
+chown pantrykeep:pantrykeep "$APP_DIR/releases/pantry-keep.jar"
+systemctl restart pantrykeep
+EOF
+chmod 755 /usr/local/bin/pantrykeep-deploy
+
+echo "$ARTIFACT_BUCKET" >/etc/pantrykeep-artifact-bucket
+echo "$AWS_REGION" >/etc/pantrykeep-region
+
+cat >/usr/local/bin/pantrykeep-backup <<'EOF'
+#!/bin/bash
+set -euo pipefail
+APP_DIR=/opt/pantrykeep
+ARTIFACT_BUCKET=$(cat /etc/pantrykeep-artifact-bucket)
+AWS_REGION=$(cat /etc/pantrykeep-region)
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+TMP=/tmp/pantry-$STAMP.db
+if [ -f "$APP_DIR/data/pantry.db" ]; then
+  sqlite3 "$APP_DIR/data/pantry.db" ".backup $TMP"
+  aws s3 cp "$TMP" "s3://$ARTIFACT_BUCKET/backups/pantry-$STAMP.db" --region "$AWS_REGION"
+  rm -f "$TMP"
+fi
+EOF
+chmod 755 /usr/local/bin/pantrykeep-backup
+
+cat >/etc/cron.d/pantrykeep-backup <<'EOF'
+15 19 * * * root /usr/local/bin/pantrykeep-backup >>/var/log/pantrykeep-backup.log 2>&1
+EOF
+
+if aws s3 ls "s3://$ARTIFACT_BUCKET/$JAR_KEY" --region "$AWS_REGION" >/dev/null 2>&1; then
+  /usr/local/bin/pantrykeep-deploy
+else
+  echo "Chưa có jar trên S3; đợi bước deploy."
+fi
+
+systemctl daemon-reload
+systemctl enable pantrykeep
