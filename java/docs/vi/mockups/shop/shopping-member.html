@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Đi chợ shop (thành viên) — PantryKeep</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard-member.html">PantryKeep</a>
+      <p class="shop-kicker">Shop · Thành viên</p>
+      <nav>
+        <a href="dashboard-member.html">Dashboard</a>
+        <a href="items-member.html">Kho</a>
+        <a class="active" href="shopping-member.html">Đi chợ</a>
+        <a href="report.html">Báo cáo</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <h1>Danh sách đi chợ</h1>
+      <p class="muted">Thành viên shop tick Đã mua. Chỉ Admin shop nhập kho và hạn mới.</p>
+      <section class="panel">
+        <table>
+          <thead><tr><th>Đã mua</th><th>Món</th><th>Đề xuất</th><th>Tồn / ngưỡng</th></tr></thead>
+          <tbody>
+            <tr><td><input type="checkbox" /></td><td>Sữa tươi</td><td>1 hộp</td><td>1 / 1 hộp</td></tr>
+            <tr><td><input type="checkbox" checked /></td><td>Nước mắm</td><td>1 chai</td><td>0 / 1 chai</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.twinstack.pantrykeep.persistence;
 
+import com.twinstack.pantrykeep.domain.Catalog;
 import com.twinstack.pantrykeep.domain.Item;
 import com.twinstack.pantrykeep.domain.ItemCategory;
 import com.twinstack.pantrykeep.domain.ItemLocation;
@@ -8,6 +9,7 @@ import com.twinstack.pantrykeep.domain.MovementType;
 import com.twinstack.pantrykeep.domain.ShoppingItem;
 import com.twinstack.pantrykeep.domain.ShoppingStatus;
 import com.twinstack.pantrykeep.domain.StockMovement;
+import com.twinstack.pantrykeep.i18n.Messages;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -46,7 +48,7 @@ public final class PantryDatabase implements AutoCloseable {
             db.initSchema();
             return db;
         } catch (IOException | SQLException ex) {
-            throw new IllegalStateException("Không mở được file kho data/pantry.db.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.open"), ex);
         }
     }
 
@@ -60,21 +62,37 @@ public final class PantryDatabase implements AutoCloseable {
             throw ex;
         } catch (SQLException ex) {
             rollbackQuietly();
-            throw new IllegalStateException("Không ghi được thay đổi tồn kho.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.write"), ex);
         } finally {
             try {
                 connection.setAutoCommit(true);
             } catch (SQLException ex) {
-                throw new IllegalStateException("Không kết thúc được transaction.", ex);
+                throw new IllegalStateException(Messages.get("error.storage.tx"), ex);
             }
         }
     }
 
     public List<Item> findAllNewestFirst() {
-        String sql = """
+        return findItems(false);
+    }
+
+    public List<Item> findAllIncludingDeleted() {
+        return findItems(true);
+    }
+
+    private List<Item> findItems(boolean includeDeleted) {
+        String sql = includeDeleted
+                ? """
                 SELECT id, name, category, location, unit, quantity, reorder_threshold,
-                       expiry_date, note, created_at
+                       expiry_date, note, created_at, catalog, cost_price, sell_price, deleted, group_id
                 FROM items
+                ORDER BY created_at DESC
+                """
+                : """
+                SELECT id, name, category, location, unit, quantity, reorder_threshold,
+                       expiry_date, note, created_at, catalog, cost_price, sell_price, deleted, group_id
+                FROM items
+                WHERE deleted = 0
                 ORDER BY created_at DESC
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql);
@@ -85,14 +103,14 @@ public final class PantryDatabase implements AutoCloseable {
             }
             return items;
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đọc được danh sách món.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.readItems"), ex);
         }
     }
 
     public Optional<Item> findItemById(String id) {
         String sql = """
                 SELECT id, name, category, location, unit, quantity, reorder_threshold,
-                       expiry_date, note, created_at
+                       expiry_date, note, created_at, catalog, cost_price, sell_price, deleted, group_id
                 FROM items
                 WHERE id = ?
                 """;
@@ -105,7 +123,7 @@ public final class PantryDatabase implements AutoCloseable {
                 return Optional.of(readItem(rows));
             }
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đọc được món.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.readItem"), ex);
         }
     }
 
@@ -113,8 +131,8 @@ public final class PantryDatabase implements AutoCloseable {
         String sql = """
                 INSERT INTO items (
                     id, name, category, location, unit, quantity, reorder_threshold,
-                    expiry_date, note, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    expiry_date, note, created_at, catalog, cost_price, sell_price, deleted, group_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, item.getId());
@@ -131,30 +149,104 @@ public final class PantryDatabase implements AutoCloseable {
             }
             statement.setString(9, item.getNote());
             statement.setString(10, item.getCreatedAt().toString());
+            statement.setString(11, item.getCatalog().name());
+            statement.setInt(12, item.getCostPrice());
+            statement.setInt(13, item.getSellPrice());
+            statement.setInt(14, item.isDeleted() ? 1 : 0);
+            statement.setString(15, item.getGroupId());
             statement.executeUpdate();
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không lưu được món.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.saveItem"), ex);
+        }
+    }
+
+    public void updateItem(Item item) {
+        String sql = """
+                UPDATE items
+                SET name = ?, category = ?, location = ?, unit = ?, reorder_threshold = ?,
+                    expiry_date = ?, note = ?, cost_price = ?, sell_price = ?, deleted = ?
+                WHERE id = ?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, item.getName());
+            statement.setString(2, item.getCategory().name());
+            statement.setString(3, item.getLocation().name());
+            statement.setString(4, item.getUnit().name());
+            statement.setString(5, item.getReorderThreshold().toPlainString());
+            if (item.getExpiryDate() == null) {
+                statement.setString(6, null);
+            } else {
+                statement.setString(6, item.getExpiryDate().toString());
+            }
+            statement.setString(7, item.getNote());
+            statement.setInt(8, item.getCostPrice());
+            statement.setInt(9, item.getSellPrice());
+            statement.setInt(10, item.isDeleted() ? 1 : 0);
+            statement.setString(11, item.getId());
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalArgumentException(Messages.get("error.item.notFound"));
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.saveItem"), ex);
+        }
+    }
+
+    public void deleteItem(String itemId) {
+        String sql = "DELETE FROM items WHERE id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, itemId);
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalArgumentException(Messages.get("error.item.notFound"));
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.deleteItem"), ex);
+        }
+    }
+
+    public void deleteShoppingByItemId(String itemId) {
+        String sql = "DELETE FROM shopping_items WHERE item_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, itemId);
+            statement.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.deleteShopping"), ex);
         }
     }
 
     public void updateQuantity(String itemId, BigDecimal quantity) {
-        String sql = "UPDATE items SET quantity = ? WHERE id = ?";
+        updateStock(itemId, quantity, null, false);
+    }
+
+    public void updateStock(String itemId, BigDecimal quantity, LocalDate expiryDate) {
+        updateStock(itemId, quantity, expiryDate, true);
+    }
+
+    private void updateStock(String itemId, BigDecimal quantity, LocalDate expiryDate, boolean writeExpiry) {
+        String sql = writeExpiry
+                ? "UPDATE items SET quantity = ?, expiry_date = ? WHERE id = ?"
+                : "UPDATE items SET quantity = ? WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, quantity.toPlainString());
-            statement.setString(2, itemId);
+            if (writeExpiry) {
+                statement.setString(2, expiryDate == null ? null : expiryDate.toString());
+                statement.setString(3, itemId);
+            } else {
+                statement.setString(2, itemId);
+            }
             if (statement.executeUpdate() != 1) {
-                throw new IllegalArgumentException("Không tìm thấy món.");
+                throw new IllegalArgumentException(Messages.get("error.item.notFound"));
             }
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không cập nhật được tồn.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.updateQty"), ex);
         }
     }
 
     public void insertMovement(StockMovement movement) {
         String sql = """
                 INSERT INTO stock_movements (
-                    id, item_id, item_name, unit, type, quantity_delta, reason, created_at, created_by
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    id, item_id, item_name, unit, type, quantity_delta, reason, created_at, created_by,
+                    catalog, unit_cost_price, unit_sell_price, group_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, movement.getId());
@@ -166,15 +258,28 @@ public final class PantryDatabase implements AutoCloseable {
             statement.setString(7, movement.getReason());
             statement.setString(8, movement.getCreatedAt().toString());
             statement.setString(9, movement.getCreatedBy());
+            statement.setString(10, movement.getCatalog().name());
+            if (movement.getUnitCostPrice() == null) {
+                statement.setObject(11, null);
+            } else {
+                statement.setInt(11, movement.getUnitCostPrice());
+            }
+            if (movement.getUnitSellPrice() == null) {
+                statement.setObject(12, null);
+            } else {
+                statement.setInt(12, movement.getUnitSellPrice());
+            }
+            statement.setString(13, movement.getGroupId());
             statement.executeUpdate();
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không ghi được lịch sử tồn.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.writeMovement"), ex);
         }
     }
 
     public List<StockMovement> findMovementsByType(MovementType type) {
         String sql = """
-                SELECT id, item_id, item_name, unit, type, quantity_delta, reason, created_at, created_by
+                SELECT id, item_id, item_name, unit, type, quantity_delta, reason, created_at, created_by,
+                       catalog, unit_cost_price, unit_sell_price, group_id
                 FROM stock_movements
                 WHERE type = ?
                 ORDER BY created_at DESC
@@ -189,7 +294,26 @@ public final class PantryDatabase implements AutoCloseable {
                 return movements;
             }
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đọc được lịch sử tồn.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.readMovement"), ex);
+        }
+    }
+
+    public List<StockMovement> findAllMovements() {
+        String sql = """
+                SELECT id, item_id, item_name, unit, type, quantity_delta, reason, created_at, created_by,
+                       catalog, unit_cost_price, unit_sell_price, group_id
+                FROM stock_movements
+                ORDER BY created_at ASC
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet rows = statement.executeQuery()) {
+            List<StockMovement> movements = new ArrayList<>();
+            while (rows.next()) {
+                movements.add(readMovement(rows));
+            }
+            return movements;
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.readMovement"), ex);
         }
     }
 
@@ -207,7 +331,7 @@ public final class PantryDatabase implements AutoCloseable {
             }
             return items;
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đọc được danh sách đi chợ.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.readShopping"), ex);
         }
     }
 
@@ -226,7 +350,7 @@ public final class PantryDatabase implements AutoCloseable {
                 return Optional.of(readShopping(rows));
             }
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đọc được dòng đi chợ.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.readShoppingLine"), ex);
         }
     }
 
@@ -245,7 +369,7 @@ public final class PantryDatabase implements AutoCloseable {
                 return Optional.of(readShopping(rows));
             }
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đọc được dòng đi chợ.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.readShoppingLine"), ex);
         }
     }
 
@@ -258,7 +382,7 @@ public final class PantryDatabase implements AutoCloseable {
             bindShopping(statement, item);
             statement.executeUpdate();
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không lưu được dòng đi chợ.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.saveShopping"), ex);
         }
     }
 
@@ -276,7 +400,7 @@ public final class PantryDatabase implements AutoCloseable {
             statement.setString(5, item.getId());
             statement.executeUpdate();
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không cập nhật được dòng đi chợ.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.updateShopping"), ex);
         }
     }
 
@@ -286,7 +410,7 @@ public final class PantryDatabase implements AutoCloseable {
             statement.setString(1, itemId);
             statement.executeUpdate();
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đóng được dòng đi chợ.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.closeShopping"), ex);
         }
     }
 
@@ -296,7 +420,7 @@ public final class PantryDatabase implements AutoCloseable {
             statement.setString(1, id);
             statement.executeUpdate();
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không xóa được dòng đi chợ.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.deleteShopping"), ex);
         }
     }
 
@@ -308,7 +432,7 @@ public final class PantryDatabase implements AutoCloseable {
                 return rows.next();
             }
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đọc được dòng đi chợ.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.readShoppingLine"), ex);
         }
     }
 
@@ -317,7 +441,7 @@ public final class PantryDatabase implements AutoCloseable {
         try {
             connection.close();
         } catch (SQLException ex) {
-            throw new IllegalStateException("Không đóng được file kho.", ex);
+            throw new IllegalStateException(Messages.get("error.storage.close"), ex);
         }
     }
 
@@ -334,7 +458,11 @@ public final class PantryDatabase implements AutoCloseable {
                         reorder_threshold TEXT NOT NULL,
                         expiry_date TEXT,
                         note TEXT,
-                        created_at TEXT NOT NULL
+                        created_at TEXT NOT NULL,
+                        catalog TEXT NOT NULL DEFAULT 'HOUSEHOLD',
+                        cost_price INTEGER NOT NULL DEFAULT 0,
+                        sell_price INTEGER NOT NULL DEFAULT 0,
+                        deleted INTEGER NOT NULL DEFAULT 0
                     )
                     """);
             statement.execute("""
@@ -347,7 +475,10 @@ public final class PantryDatabase implements AutoCloseable {
                         quantity_delta TEXT NOT NULL,
                         reason TEXT,
                         created_at TEXT NOT NULL,
-                        created_by TEXT NOT NULL
+                        created_by TEXT NOT NULL,
+                        catalog TEXT NOT NULL DEFAULT 'HOUSEHOLD',
+                        unit_cost_price INTEGER,
+                        unit_sell_price INTEGER
                     )
                     """);
             statement.execute("""
@@ -360,7 +491,47 @@ public final class PantryDatabase implements AutoCloseable {
                         purchased_by TEXT
                     )
                     """);
+            addColumnIfMissing(statement, "items", "catalog", "TEXT NOT NULL DEFAULT 'HOUSEHOLD'");
+            addColumnIfMissing(statement, "items", "cost_price", "INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(statement, "items", "sell_price", "INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(statement, "items", "deleted", "INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(statement, "stock_movements", "catalog", "TEXT NOT NULL DEFAULT 'HOUSEHOLD'");
+            addColumnIfMissing(statement, "stock_movements", "unit_cost_price", "INTEGER");
+            addColumnIfMissing(statement, "stock_movements", "unit_sell_price", "INTEGER");
+            addColumnIfMissing(statement, "items", "group_id", "TEXT");
+            addColumnIfMissing(statement, "stock_movements", "group_id", "TEXT");
         }
+    }
+
+    public void backfillMissingGroup(Catalog catalog, String groupId) {
+        if (groupId == null || groupId.isBlank()) {
+            return;
+        }
+        try (PreparedStatement items = connection.prepareStatement(
+                "UPDATE items SET group_id = ? WHERE group_id IS NULL AND catalog = ?");
+             PreparedStatement movements = connection.prepareStatement(
+                     "UPDATE stock_movements SET group_id = ? WHERE group_id IS NULL AND catalog = ?")) {
+            items.setString(1, groupId);
+            items.setString(2, catalog.name());
+            items.executeUpdate();
+            movements.setString(1, groupId);
+            movements.setString(2, catalog.name());
+            movements.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.saveItem"), ex);
+        }
+    }
+
+    private void addColumnIfMissing(Statement statement, String table, String column, String definition)
+            throws SQLException {
+        try (ResultSet rows = statement.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (rows.next()) {
+                if (column.equalsIgnoreCase(rows.getString("name"))) {
+                    return;
+                }
+            }
+        }
+        statement.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
     }
 
     private void rollbackQuietly() {
@@ -383,6 +554,10 @@ public final class PantryDatabase implements AutoCloseable {
     private static Item readItem(ResultSet rows) throws SQLException {
         String expiryRaw = rows.getString("expiry_date");
         LocalDate expiry = expiryRaw == null || expiryRaw.isBlank() ? null : LocalDate.parse(expiryRaw);
+        String catalogRaw = rows.getString("catalog");
+        Catalog catalog = catalogRaw == null || catalogRaw.isBlank()
+                ? Catalog.HOUSEHOLD
+                : Catalog.valueOf(catalogRaw);
         return Item.restore(
                 rows.getString("id"),
                 rows.getString("name"),
@@ -393,10 +568,23 @@ public final class PantryDatabase implements AutoCloseable {
                 new BigDecimal(rows.getString("reorder_threshold")),
                 expiry,
                 rows.getString("note"),
-                Instant.parse(rows.getString("created_at")));
+                Instant.parse(rows.getString("created_at")),
+                catalog,
+                rows.getInt("cost_price"),
+                rows.getInt("sell_price"),
+                rows.getInt("deleted") != 0,
+                rows.getString("group_id"));
     }
 
     private static StockMovement readMovement(ResultSet rows) throws SQLException {
+        String catalogRaw = rows.getString("catalog");
+        Catalog catalog = catalogRaw == null || catalogRaw.isBlank()
+                ? Catalog.HOUSEHOLD
+                : Catalog.valueOf(catalogRaw);
+        int cost = rows.getInt("unit_cost_price");
+        Integer unitCost = rows.wasNull() ? null : cost;
+        int sell = rows.getInt("unit_sell_price");
+        Integer unitSell = rows.wasNull() ? null : sell;
         return StockMovement.restore(
                 rows.getString("id"),
                 rows.getString("item_id"),
@@ -406,7 +594,11 @@ public final class PantryDatabase implements AutoCloseable {
                 new BigDecimal(rows.getString("quantity_delta")),
                 rows.getString("reason"),
                 Instant.parse(rows.getString("created_at")),
-                rows.getString("created_by"));
+                rows.getString("created_by"),
+                catalog,
+                unitCost,
+                unitSell,
+                rows.getString("group_id"));
     }
 
     private static ShoppingItem readShopping(ResultSet rows) throws SQLException {

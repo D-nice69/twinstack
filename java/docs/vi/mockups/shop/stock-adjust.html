@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Điều chỉnh tồn shop — PantryKeep</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">PantryKeep</a>
+      <p class="shop-kicker">Shop</p>
+      <nav>
+        <a href="items.html">Kho</a>
+        <a href="shopping.html">Đi chợ</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <h1>Điều chỉnh tồn · Sữa tươi</h1>
+      <p class="muted">Tồn hiện tại: <strong>5 hộp</strong> · Tủ lạnh</p>
+      <form class="panel" action="items.html">
+        <label><input type="radio" name="type" /> Tiêu dùng</label>
+        <label><input type="radio" name="type" /> Nhập thêm</label>
+        <label><input type="radio" name="type" /> Kiểm kê</label>
+        <label><input type="radio" name="type" checked /> Hao hụt</label>
+        <label>Số lượng hao hụt</label>
+        <input value="2" />
+        <label>Lý do</label>
+        <input value="Đổ" />
+        <label><input type="checkbox" checked /> Xác nhận ghi hao hụt (hết hạn, hỏng hoặc đổ)</label>
+        <div class="toolbar" style="margin-top:16px">
+          <button class="btn btn-primary btn-small" type="submit">Lưu</button>
+          <a class="btn btn-ghost btn-small" href="items.html">Hủy</a>
+        </div>
+      </form>
+      <p class="note">Hao hụt từng phần được, kể cả món chưa hết hạn. Tồn sau lưu: 3 hộp.</p>
+    </main>
+  </div>
+</body>
+</html>

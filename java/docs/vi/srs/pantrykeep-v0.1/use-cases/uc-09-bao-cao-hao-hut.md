@@ -1,7 +1,7 @@
-# Use Case: Xem báo cáo hao hụt
+# Use Case: Xem báo cáo hao hụt hộ
 
 **Use Case ID:** UC-09  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Draft
 
 ---
@@ -11,7 +11,7 @@
 **Use Case Name:** Xem báo cáo hao hụt
 
 **Brief Description:**
-Chủ hộ chọn tháng. Hệ thống tổng hợp các movement `DISCARD` trong tháng đó theo món, kèm số lần và tổng số lượng bỏ.
+Chủ hộ chọn tháng trên React. API tổng hợp các movement `DISCARD` của món `catalog = HOUSEHOLD` trong tháng đó theo món, kèm số lần và tổng số lượng bỏ. UI hộ giữ như v0.2. Báo cáo shop là UC-11.
 
 **Actor(s):**
 - **Primary Actor:** Chủ hộ
@@ -33,9 +33,9 @@ Chủ hộ mở `/reports` và chọn tháng `12/2026`.
 ## 2. Main Success Scenario (Basic Flow)
 
 1. Chủ hộ mở **Báo cáo**
-2. Hệ thống mặc định tháng hiện tại `12/2026`
-3. Hệ thống liệt kê món đã bỏ, ví dụ `Sữa tươi — 1 lần — 1 hộp`
-4. Hệ thống hiện tổng số lần bỏ trong tháng
+2. React `GET /api/v1/reports/waste` mặc định tháng hiện tại
+3. API liệt kê món đã bỏ, ví dụ `Sữa tươi — 1 lần — 1 hộp`
+4. React hiện tổng số lần bỏ trong tháng
 5. Use case kết thúc thành công
 
 ---
@@ -46,7 +46,7 @@ Chủ hộ mở `/reports` và chọn tháng `12/2026`.
 **Condition:** Không có `DISCARD` trong tháng
 
 **Steps:**
-1. Hệ thống hiện `Tháng 12/2026 không có món bỏ vì hết hạn.`
+1. React hiện `Tháng 12/2026 không có món bỏ vì hết hạn.`
 2. Use case kết thúc
 
 ---
@@ -57,15 +57,15 @@ Chủ hộ mở `/reports` và chọn tháng `12/2026`.
 **Condition:** `HOUSEHOLD_MEMBER` vào `/reports`
 
 **Steps:**
-1. Hệ thống trả 403
-2. Hệ thống hiện `Chỉ Chủ hộ xem báo cáo hao hụt.`
+1. API trả 403
+2. React hiện `Chỉ Chủ hộ xem báo cáo hao hụt.`
 
 ### 4.2 Exception B: Tháng sai định dạng
-**Condition:** Query `month=2026-13`
+**Condition:** Query `month=2026-13` hoặc `13/2026`
 
 **Steps:**
-1. Hệ thống bỏ query sai, dùng tháng hiện tại
-2. Hệ thống hiện cảnh báo `Tháng không hợp lệ. Đang xem tháng hiện tại.`
+1. API dùng tháng hiện tại và trả cờ `monthInvalid = true`
+2. React hiện cảnh báo `Tháng không hợp lệ. Đang xem tháng hiện tại.`
 
 ---
 
@@ -84,7 +84,7 @@ Chủ hộ mở `/reports` và chọn tháng `12/2026`.
 | Req ID | Requirement Description |
 |--------|--------------------------|
 | FR-06-01 | Khi Chủ hộ chọn tháng hợp lệ, hệ thống trả tổng hợp `DISCARD` theo món trong tháng đó |
-| FR-06-02 | Khi tháng không có hao hụt, hệ thống hiện empty state, tổng = 0 |
+| FR-06-02 | Khi tháng không có hao hụt, UI hiện empty state, tổng = 0 |
 
 ---
 
@@ -128,4 +128,4 @@ Chủ hộ mở `/reports` và chọn tháng `12/2026`.
 
 ## 10. Notes
 
-Báo cáo giúp demo aggregation SQL/JPA khi phỏng vấn.
+Báo cáo giúp demo aggregation khi phỏng vấn. React chỉ vẽ bảng; tổng hợp nằm ở API.

@@ -1,7 +1,7 @@
 # Use Case: Gán vai trò thành viên
 
 **Use Case ID:** UC-04  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Draft
 
 ---
@@ -11,10 +11,10 @@
 **Use Case Name:** Gán vai trò thành viên
 
 **Brief Description:**
-Chủ hộ mở danh sách tài khoản, chọn user `PENDING` hoặc đổi vai Thành viên/Chủ hộ. Hệ thống lưu vai mới để lần request sau áp dụng quyền.
+Chủ hộ hoặc Admin shop mở danh sách tài khoản trên React, chọn user `PENDING` hoặc đổi vai trong nhóm mình. UI gọi API; hệ thống lưu vai mới để request sau áp dụng quyền.
 
 **Actor(s):**
-- **Primary Actor:** Chủ hộ
+- **Primary Actor:** Chủ hộ hoặc Admin shop
 - **Secondary Actor(s):** Tài khoản được gán vai
 
 **Priority:** High
@@ -36,11 +36,12 @@ Chủ hộ mở `/members` và nhấn **Gán vai**.
 ## 2. Main Success Scenario (Basic Flow)
 
 1. Chủ hộ mở **Thành viên**
-2. Hệ thống liệt kê email, tên, vai hiện tại, trạng thái
+2. React `GET /api/v1/members` và liệt kê email, tên, vai hiện tại, trạng thái
 3. Chủ hộ chọn `lan@example.com`, chọn vai **Thành viên hộ**, nhấn **Lưu vai**
-4. Hệ thống cập nhật `HOUSEHOLD_MEMBER`, ghi audit
-5. Hệ thống hiện `Đã gán vai Thành viên hộ cho lan@example.com.`
-6. Use case kết thúc thành công
+4. React `PUT /api/v1/members/{id}/role`
+5. API cập nhật `HOUSEHOLD_MEMBER`, ghi audit
+6. React hiện `Đã gán vai Thành viên hộ cho lan@example.com.`
+7. Use case kết thúc thành công
 
 ---
 
@@ -50,10 +51,10 @@ Chủ hộ mở `/members` và nhấn **Gán vai**.
 **Condition:** Chủ hộ chọn vai `HOUSEHOLD_OWNER`
 
 **Steps:**
-1. Hệ thống yêu cầu xác nhận `Người này sẽ thêm/xóa món và gán vai.`
+1. React yêu cầu xác nhận `Người này sẽ thêm/xóa món và gán vai.`
 2. Chủ hộ xác nhận
-3. Hệ thống lưu `HOUSEHOLD_OWNER`
-4. Rejoin bước 5 Main Flow
+3. API lưu `HOUSEHOLD_OWNER`
+4. Rejoin bước 6 Main Flow
 
 ---
 
@@ -63,16 +64,16 @@ Chủ hộ mở `/members` và nhấn **Gán vai**.
 **Condition:** Session là `HOUSEHOLD_MEMBER` hoặc `PENDING`
 
 **Steps:**
-1. Hệ thống trả 403
-2. Hệ thống hiện `Bạn không có quyền quản lý thành viên.`
+1. API trả 403
+2. React hiện `Bạn không có quyền quản lý thành viên.`
 3. Flow kết thúc
 
 ### 4.2 Exception B: Tự hạ quyền admin seed khi là Chủ hộ duy nhất
 **Condition:** Chủ hộ duy nhất đổi chính mình sang `HOUSEHOLD_MEMBER` hoặc `PENDING`
 
 **Steps:**
-1. Hệ thống từ chối
-2. Hệ thống hiện `Phải còn ít nhất một Chủ hộ.`
+1. API từ chối, trả 400
+2. React hiện `Phải còn ít nhất một Chủ hộ.`
 3. Vai không đổi
 
 ---
@@ -81,10 +82,13 @@ Chủ hộ mở `/members` và nhấn **Gán vai**.
 
 | Rule ID | Description |
 |---------|-------------|
-| BR-04-01 | Chỉ `HOUSEHOLD_OWNER` gán vai |
+| BR-04-01 | `HOUSEHOLD_OWNER` chỉ gán `HOUSEHOLD_OWNER`, `HOUSEHOLD_MEMBER`, hoặc trả về `PENDING` |
 | BR-04-02 | Luôn còn ≥ 1 `HOUSEHOLD_OWNER` `ACTIVE` |
-| BR-04-03 | Không gán vai cho chính `PENDING` nếu người thao tác không phải Chủ hộ |
-| BR-04-04 | Đăng ký mở; Chủ hộ gán vai sau |
+| BR-04-03 | Không gán vai cho chính `PENDING` nếu người thao tác không phải Chủ hộ hoặc Admin shop |
+| BR-04-04 | Đăng ký mở; Chủ hộ hoặc Admin shop gán vai sau |
+| BR-04-05 | `SHOP_ADMIN` chỉ gán `SHOP_ADMIN`, `SHOP_MEMBER`, hoặc trả về `PENDING` |
+| BR-04-06 | Luôn còn ≥ 1 `SHOP_ADMIN` `ACTIVE` |
+| BR-04-07 | Không gán chéo nhóm hộ và nhóm shop |
 
 ---
 
@@ -104,7 +108,7 @@ Chủ hộ mở `/members` và nhấn **Gán vai**.
 | Data Element | Type | Required | Validation Rules |
 |--------------|------|----------|------------------|
 | userId | UUID | Yes | user tồn tại |
-| role | enum | Yes | `HOUSEHOLD_OWNER` hoặc `HOUSEHOLD_MEMBER` hoặc `PENDING` |
+| role | enum | Yes | Trong nhóm người gán: vai hộ hoặc vai shop, hoặc `PENDING` |
 
 **Output Data:**
 

@@ -9,7 +9,10 @@ import com.twinstack.pantrykeep.domain.ItemStore;
 import com.twinstack.pantrykeep.domain.ItemUnit;
 import com.twinstack.pantrykeep.domain.ShoppingItem;
 import com.twinstack.pantrykeep.domain.ShoppingStatus;
+import com.twinstack.pantrykeep.domain.TenantBootstrap;
+import com.twinstack.pantrykeep.domain.UserStore;
 import com.twinstack.pantrykeep.domain.WasteLine;
+import com.twinstack.pantrykeep.i18n.Messages;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -35,7 +38,9 @@ public final class ConsoleApp {
     private final Scanner scanner = new Scanner(System.in);
 
     public void run() {
-        try (ItemStore store = ItemStore.open(DB_FILE)) {
+        try (UserStore users = UserStore.open(DB_FILE);
+             ItemStore store = ItemStore.open(DB_FILE)) {
+            TenantBootstrap.ensure(users, store);
             loop(store);
         } catch (IllegalStateException ex) {
             System.out.println(ex.getMessage());
@@ -45,7 +50,7 @@ public final class ConsoleApp {
     private void loop(ItemStore store) {
         while (true) {
             printMenu();
-            String line = readLine("Chọn: ");
+            String line = readLine(Messages.get("console.prompt.choice"));
             if (line == null) {
                 return;
             }
@@ -58,10 +63,10 @@ public final class ConsoleApp {
                     case "5" -> shoppingMenu(store);
                     case "6" -> wasteReport(store);
                     case "0" -> {
-                        System.out.println("Tạm biệt.");
+                        System.out.println(Messages.get("console.bye"));
                         return;
                     }
-                    default -> System.out.println("Hãy nhập 0–6.");
+                    default -> System.out.println(Messages.get("console.menu.invalid"));
                 }
             } catch (IllegalStateException ex) {
                 System.out.println(ex.getMessage());
@@ -71,33 +76,33 @@ public final class ConsoleApp {
     }
 
     private void printMenu() {
-        System.out.println("PantryKeep");
-        System.out.println("1. Thêm món");
-        System.out.println("2. Xem kho");
-        System.out.println("3. Xem hạn dùng (3 ngày)");
-        System.out.println("4. Điều chỉnh tồn");
-        System.out.println("5. Đi chợ");
-        System.out.println("6. Báo cáo hao hụt");
-        System.out.println("0. Thoát");
+        System.out.println(Messages.get("console.brand"));
+        System.out.println(Messages.get("console.menu.add"));
+        System.out.println(Messages.get("console.menu.list"));
+        System.out.println(Messages.get("console.menu.expiry"));
+        System.out.println(Messages.get("console.menu.stock"));
+        System.out.println(Messages.get("console.menu.shopping"));
+        System.out.println(Messages.get("console.menu.report"));
+        System.out.println(Messages.get("console.menu.exit"));
     }
 
     private void addItem(ItemStore store) {
         try {
-            String name = readRequired("Tên: ");
+            String name = readRequired(Messages.get("console.prompt.name"));
             if (name.isBlank()) {
-                throw new IllegalArgumentException("Tên món không được để trống.");
+                throw new IllegalArgumentException(Messages.get("error.item.name.blank"));
             }
-            ItemCategory category = readEnum("Nhóm", ItemCategory.values(), ItemCategory::label);
-            ItemLocation location = readEnum("Vị trí", ItemLocation.values(), ItemLocation::label);
-            ItemUnit unit = readEnum("Đơn vị", ItemUnit.values(), ItemUnit::label);
-            BigDecimal quantity = readDecimal("Số lượng: ");
-            BigDecimal threshold = readDecimal("Ngưỡng đi chợ: ");
-            LocalDate expiry = readOptionalDate("Hạn dùng (DD/MM/YYYY, Enter để bỏ trống): ");
-            String note = readLine("Ghi chú (Enter để bỏ trống): ");
+            ItemCategory category = readEnum(Messages.get("field.category"), ItemCategory.values(), ItemCategory::label);
+            ItemLocation location = readEnum(Messages.get("field.location"), ItemLocation.values(), ItemLocation::label);
+            ItemUnit unit = readEnum(Messages.get("field.unit"), ItemUnit.values(), ItemUnit::label);
+            BigDecimal quantity = readDecimal(Messages.get("console.prompt.quantity"));
+            BigDecimal threshold = readDecimal(Messages.get("console.prompt.threshold"));
+            LocalDate expiry = readOptionalDate(Messages.get("console.prompt.expiry"));
+            String note = readLine(Messages.get("console.prompt.note"));
 
             Item item = new Item(name, category, location, unit, quantity, threshold, expiry, note);
             store.add(item);
-            System.out.println("Đã thêm. id=" + item.getId());
+            System.out.println(Messages.get("console.added", item.getId()));
         } catch (IllegalArgumentException ex) {
             System.out.println(ex.getMessage());
         }
@@ -106,7 +111,7 @@ public final class ConsoleApp {
     private void listItems(ItemStore store) {
         List<Item> items = store.allNewestFirst();
         if (items.isEmpty()) {
-            System.out.println("Kho đang trống.");
+            System.out.println(Messages.get("console.items.empty"));
             return;
         }
         LocalDate today = today();
@@ -120,10 +125,12 @@ public final class ConsoleApp {
         List<Item> soon = store.soon(today);
         List<Item> expired = store.expired(today);
 
-        System.out.println("Sắp hết hạn (" + ExpiryCalculator.SOON_DAYS + " ngày) — hôm nay "
-                + today.format(DATE_UI));
+        System.out.println(Messages.get(
+                "console.expiry.soon",
+                String.valueOf(ExpiryCalculator.SOON_DAYS),
+                today.format(DATE_UI)));
         printAlertGroup(soon, today);
-        System.out.println("Đã hết hạn");
+        System.out.println(Messages.get("console.expiry.expired"));
         printAlertGroup(expired, today);
     }
 
@@ -134,44 +141,48 @@ public final class ConsoleApp {
                 return;
             }
             LocalDate today = today();
-            System.out.println("Đang chọn: " + formatItem(item, today));
-            System.out.println("Loại điều chỉnh:");
-            System.out.println("  1. Tiêu dùng");
-            System.out.println("  2. Nhập thêm");
-            System.out.println("  3. Kiểm kê");
-            System.out.println("  4. Bỏ hết hạn");
-            String type = readRequired("Chọn số: ").trim();
+            System.out.println(Messages.get("console.stock.selected", formatItem(item, today)));
+            System.out.println(Messages.get("console.stock.types"));
+            System.out.println(Messages.get("console.stock.consume"));
+            System.out.println(Messages.get("console.stock.in"));
+            System.out.println(Messages.get("console.stock.adjust"));
+            System.out.println(Messages.get("console.stock.discard"));
+            String type = readRequired(Messages.get("console.prompt.number")).trim();
             String reason = readOptionalReason();
             Item updated = switch (type) {
-                case "1" -> store.consume(item.getId(), readDecimal("Số lượng tiêu dùng: "), reason);
-                case "2" -> store.receive(item.getId(), readDecimal("Số lượng nhập thêm: "), reason);
-                case "3" -> store.adjustTo(item.getId(), readDecimal("Tồn thực tế: "), reason);
+                case "1" -> store.consume(item.getId(), readDecimal(Messages.get("console.prompt.consume")), reason);
+                case "2" -> store.receive(item.getId(), readDecimal(Messages.get("console.prompt.receive")), reason);
+                case "3" -> store.adjustTo(item.getId(), readDecimal(Messages.get("console.prompt.counted")), reason);
                 case "4" -> discard(store, item, today, reason);
-                default -> throw new IllegalArgumentException("Loại điều chỉnh không hợp lệ.");
+                default -> throw new IllegalArgumentException(
+                        Messages.get("error.input.invalid", Messages.get("field.movementType")));
             };
-            System.out.println("Đã lưu. Tồn mới: "
-                    + updated.getQuantity().toPlainString() + " " + updated.getUnit().label());
+            System.out.println(Messages.get(
+                    "console.stock.saved",
+                    updated.getQuantity().toPlainString(),
+                    updated.getUnit().label()));
         } catch (IllegalArgumentException ex) {
             System.out.println(ex.getMessage());
         }
     }
 
     private Item discard(ItemStore store, Item item, LocalDate today, String reason) {
-        String confirm = readRequired("Xác nhận bỏ hết hạn? (có/không): ").trim();
-        if (!confirm.equalsIgnoreCase("có") && !confirm.equalsIgnoreCase("co")) {
-            throw new IllegalArgumentException("Đã hủy bỏ hết hạn.");
+        String confirm = readRequired(Messages.get("console.discard.confirm")).trim();
+        if (!confirm.equalsIgnoreCase(Messages.get("console.discard.yes"))
+                && !confirm.equalsIgnoreCase(Messages.get("console.discard.yesAscii"))) {
+            throw new IllegalArgumentException(Messages.get("console.discard.cancelled"));
         }
         return store.discardExpired(item.getId(), today, reason);
     }
 
     private void shoppingMenu(ItemStore store) {
         while (true) {
-            System.out.println("Đi chợ");
-            System.out.println("1. Xem danh sách");
-            System.out.println("2. Tick / bỏ tick đã mua");
-            System.out.println("3. Nhập kho dòng đã mua");
-            System.out.println("0. Quay lại menu chính");
-            String line = readLine("Chọn: ");
+            System.out.println(Messages.get("console.shopping.title"));
+            System.out.println(Messages.get("console.shopping.list"));
+            System.out.println(Messages.get("console.shopping.toggle"));
+            System.out.println(Messages.get("console.shopping.receive"));
+            System.out.println(Messages.get("console.shopping.back"));
+            String line = readLine(Messages.get("console.prompt.choice"));
             if (line == null) {
                 return;
             }
@@ -183,7 +194,7 @@ public final class ConsoleApp {
                     case "0" -> {
                         return;
                     }
-                    default -> System.out.println("Hãy nhập 0, 1, 2 hoặc 3.");
+                    default -> System.out.println(Messages.get("console.shopping.invalid"));
                 }
             } catch (IllegalArgumentException | IllegalStateException ex) {
                 System.out.println(ex.getMessage());
@@ -195,12 +206,12 @@ public final class ConsoleApp {
     private void printShopping(ItemStore store) {
         List<ShoppingItem> lines = store.shoppingList();
         if (lines.isEmpty()) {
-            System.out.println("Danh sách đi chợ trống.");
+            System.out.println(Messages.get("console.shopping.empty"));
             return;
         }
-        System.out.println("Cần mua");
+        System.out.println(Messages.get("console.shopping.open"));
         printShoppingGroup(store, lines, ShoppingStatus.OPEN);
-        System.out.println("Đã mua");
+        System.out.println(Messages.get("console.shopping.purchased"));
         printShoppingGroup(store, lines, ShoppingStatus.PURCHASED);
     }
 
@@ -212,14 +223,16 @@ public final class ConsoleApp {
             }
             any = true;
             Item item = store.requireItem(line.getItemId());
-            System.out.println("  " + item.getName()
-                    + " | đề xuất " + line.getSuggestedQty().toPlainString()
-                    + " " + item.getUnit().label()
-                    + " | tồn " + item.getQuantity().toPlainString()
-                    + " | ngưỡng " + item.getReorderThreshold().toPlainString());
+            System.out.println(Messages.get(
+                    "console.shopping.line",
+                    item.getName(),
+                    line.getSuggestedQty().toPlainString(),
+                    item.getUnit().label(),
+                    item.getQuantity().toPlainString(),
+                    item.getReorderThreshold().toPlainString()));
         }
         if (!any) {
-            System.out.println("  (không có)");
+            System.out.println(Messages.get("console.shopping.none"));
         }
     }
 
@@ -232,9 +245,9 @@ public final class ConsoleApp {
         store.markPurchased(line.getId(), markPurchased);
         Item item = store.requireItem(line.getItemId());
         if (markPurchased) {
-            System.out.println("Đã tick Đã mua: " + item.getName() + ". Tồn chưa đổi.");
+            System.out.println(Messages.get("console.shopping.ticked", item.getName()));
         } else {
-            System.out.println("Đã bỏ tick: " + item.getName() + ".");
+            System.out.println(Messages.get("console.shopping.unticked", item.getName()));
         }
     }
 
@@ -243,16 +256,18 @@ public final class ConsoleApp {
         if (line == null) {
             return;
         }
-        BigDecimal received = readDecimal("Số lượng thực nhận: ");
+        BigDecimal received = readDecimal(Messages.get("console.prompt.received"));
         Item updated = store.receivePurchased(line.getId(), received);
-        System.out.println("Đã nhập kho. Tồn mới: "
-                + updated.getQuantity().toPlainString() + " " + updated.getUnit().label());
+        System.out.println(Messages.get(
+                "console.shopping.received",
+                updated.getQuantity().toPlainString(),
+                updated.getUnit().label()));
     }
 
     private void wasteReport(ItemStore store) {
         try {
             YearMonth current = YearMonth.now(ZONE);
-            String raw = readLine("Tháng (MM/YYYY, Enter = tháng hiện tại): ");
+            String raw = readLine(Messages.get("console.prompt.month"));
             if (raw == null) {
                 return;
             }
@@ -261,24 +276,27 @@ public final class ConsoleApp {
                 try {
                     month = YearMonth.parse(raw.trim(), MONTH_UI);
                 } catch (DateTimeParseException ex) {
-                    System.out.println("Tháng không hợp lệ. Đang xem tháng hiện tại.");
+                    System.out.println(Messages.get("console.report.invalidMonth"));
                     month = current;
                 }
             }
             String label = month.format(MONTH_UI);
             List<WasteLine> rows = store.wasteReport(month);
             if (rows.isEmpty()) {
-                System.out.println("Tháng " + label + " không có món bỏ vì hết hạn.");
+                System.out.println(Messages.get("console.report.empty", label));
                 return;
             }
             int total = 0;
             for (WasteLine row : rows) {
                 total += row.getDiscardCount();
-                System.out.println(row.getItemName()
-                        + " — " + row.getDiscardCount() + " lần — "
-                        + row.getDiscardedQty().toPlainString() + " " + row.getUnit().label());
+                System.out.println(Messages.get(
+                        "console.report.line",
+                        row.getItemName(),
+                        String.valueOf(row.getDiscardCount()),
+                        row.getDiscardedQty().toPlainString(),
+                        row.getUnit().label()));
             }
-            System.out.println("Tổng số lần bỏ: " + total);
+            System.out.println(Messages.get("console.report.total", String.valueOf(total)));
         } catch (IllegalArgumentException ex) {
             System.out.println(ex.getMessage());
         }
@@ -287,14 +305,15 @@ public final class ConsoleApp {
     private Item pickItem(ItemStore store) {
         List<Item> items = store.allNewestFirst();
         if (items.isEmpty()) {
-            System.out.println("Kho đang trống.");
+            System.out.println(Messages.get("console.items.empty"));
             return null;
         }
         LocalDate today = today();
         for (int i = 0; i < items.size(); i++) {
-            System.out.println("  " + (i + 1) + ". " + formatItem(items.get(i), today));
+            System.out.println(Messages.get(
+                    "console.pick.item", String.valueOf(i + 1), formatItem(items.get(i), today)));
         }
-        int choice = readIndex("Chọn món: ", items.size());
+        int choice = readIndex(Messages.get("console.prompt.pickItem"), items.size());
         return items.get(choice);
     }
 
@@ -305,19 +324,22 @@ public final class ConsoleApp {
                 .toList();
         if (lines.isEmpty()) {
             System.out.println(onlyStatus == ShoppingStatus.PURCHASED
-                    ? "Chưa có dòng Đã mua để nhập kho."
-                    : "Danh sách đi chợ trống.");
+                    ? Messages.get("console.shopping.needPurchased")
+                    : Messages.get("console.shopping.empty"));
             return null;
         }
         for (int i = 0; i < lines.size(); i++) {
             ShoppingItem line = lines.get(i);
             Item item = store.requireItem(line.getItemId());
-            System.out.println("  " + (i + 1) + ". " + item.getName()
-                    + " | " + line.getStatus().label()
-                    + " | đề xuất " + line.getSuggestedQty().toPlainString()
-                    + " " + item.getUnit().label());
+            System.out.println(Messages.get(
+                    "console.shopping.pickLine",
+                    String.valueOf(i + 1),
+                    item.getName(),
+                    line.getStatus().label(),
+                    line.getSuggestedQty().toPlainString(),
+                    item.getUnit().label()));
         }
-        int choice = readIndex("Chọn dòng: ", lines.size());
+        int choice = readIndex(Messages.get("console.prompt.pickLine"), lines.size());
         return lines.get(choice);
     }
 
@@ -327,62 +349,68 @@ public final class ConsoleApp {
         try {
             choice = Integer.parseInt(raw);
         } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Số không hợp lệ.");
+            throw new IllegalArgumentException(Messages.get("error.input.number"));
         }
         if (choice < 1 || choice > size) {
-            throw new IllegalArgumentException("Số không hợp lệ.");
+            throw new IllegalArgumentException(Messages.get("error.input.number"));
         }
         return choice - 1;
     }
 
     private String readOptionalReason() {
-        String raw = readLine("Lý do (Enter để bỏ trống): ");
+        String raw = readLine(Messages.get("console.prompt.reason"));
         if (raw == null || raw.isBlank()) {
             return null;
         }
         if (raw.trim().length() > Item.NOTE_MAX) {
-            throw new IllegalArgumentException("Lý do tối đa 200 ký tự.");
+            throw new IllegalArgumentException(Messages.get("error.stock.reason.tooLong"));
         }
         return raw;
     }
 
     private void printAlertGroup(List<Item> items, LocalDate today) {
         if (items.isEmpty()) {
-            System.out.println("  (không có)");
+            System.out.println(Messages.get("console.shopping.none"));
             return;
         }
         for (Item item : items) {
-            System.out.println("  " + formatItem(item, today));
+            System.out.println(Messages.get("console.alert.item", formatItem(item, today)));
         }
     }
 
     private String formatItem(Item item, LocalDate today) {
         ExpiryStatus status = ExpiryCalculator.status(item, today);
-        String expiry = item.getExpiryDate() == null ? "—" : item.getExpiryDate().format(DATE_UI);
-        String qty = item.getQuantity().toPlainString() + " " + item.getUnit().label();
-        String threshold = item.getReorderThreshold().toPlainString() + " " + item.getUnit().label();
-        return item.getName()
-                + " | " + item.getLocation().label()
-                + " | " + qty
-                + " | ngưỡng " + threshold
-                + " | " + expiry
-                + " | " + status.label();
+        String expiry = item.getExpiryDate() == null
+                ? Messages.get("console.emptyDate")
+                : item.getExpiryDate().format(DATE_UI);
+        String qty = Messages.get("console.qty", item.getQuantity().toPlainString(), item.getUnit().label());
+        String threshold = Messages.get(
+                "console.qty", item.getReorderThreshold().toPlainString(), item.getUnit().label());
+        return Messages.get(
+                "console.item.line",
+                item.getName(),
+                item.getLocation().label(),
+                qty,
+                threshold,
+                expiry,
+                status.label());
     }
 
     private <E extends Enum<E>> E readEnum(String title, E[] values, LabelFn<E> labelFn) {
-        System.out.println(title + ":");
+        System.out.println(Messages.get("console.enum.header", title));
         for (int i = 0; i < values.length; i++) {
-            System.out.println("  " + (i + 1) + ". " + labelFn.label(values[i]));
+            System.out.println(Messages.get(
+                    "console.enum.option", String.valueOf(i + 1), labelFn.label(values[i])));
         }
-        String raw = readRequired("Chọn số: ");
+        String raw = readRequired(Messages.get("console.prompt.number"));
         int choice;
         try {
             choice = Integer.parseInt(raw.trim());
         } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException(title + " không hợp lệ.");
+            throw new IllegalArgumentException(Messages.get("error.input.invalid", title));
         }
         if (choice < 1 || choice > values.length) {
-            throw new IllegalArgumentException(title + " không hợp lệ.");
+            throw new IllegalArgumentException(Messages.get("error.input.invalid", title));
         }
         return values[choice - 1];
     }
@@ -392,7 +420,7 @@ public final class ConsoleApp {
         try {
             return new BigDecimal(raw.trim().replace(',', '.'));
         } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Số không hợp lệ.");
+            throw new IllegalArgumentException(Messages.get("error.input.number"));
         }
     }
 
@@ -408,14 +436,14 @@ public final class ConsoleApp {
             }
             return LocalDate.parse(trimmed, DATE_ISO);
         } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException("Hạn dùng phải là ngày hợp lệ (DD/MM/YYYY).");
+            throw new IllegalArgumentException(Messages.get("error.item.expiry.invalid"));
         }
     }
 
     private String readRequired(String prompt) {
         String raw = readLine(prompt);
         if (raw == null) {
-            throw new IllegalArgumentException("Hết dữ liệu nhập.");
+            throw new IllegalArgumentException(Messages.get("error.input.eof"));
         }
         return raw;
     }

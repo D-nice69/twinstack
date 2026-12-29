@@ -1,12 +1,14 @@
-# SRS — PantryKeep v0.1
+# SRS — PantryKeep v0.3-draft
 
 **Sản phẩm:** PantryKeep  
-**Phiên bản tài liệu:** v0.1-draft  
-**Ngôn ngữ triển khai:** Java  
-**Ngày:** 19/12/2026  
-**Trạng thái:** Draft — dùng để học và trình bày khi phỏng vấn
+**Phiên bản tài liệu:** v0.3-draft  
+**Ngôn ngữ triển khai:** Java (API) + TypeScript (UI React)  
+**Ngày:** 29/12/2026  
+**Trạng thái:** Draft — cùng thư mục v0.1/v0.2; thêm không gian shop bên cạnh kho hộ
 
-PantryKeep là ứng dụng web local giúp **một hộ gia đình** quản lý kho thực phẩm và đồ dùng: ghi món, theo dõi tồn, cảnh báo hạn dùng, lập danh sách đi chợ.
+PantryKeep là ứng dụng web local. Vai hộ (`HOUSEHOLD_OWNER`, `HOUSEHOLD_MEMBER`) giữ UI và luồng kho nhà như v0.2. Vai shop (`SHOP_ADMIN`, `SHOP_MEMBER`) dùng UI và luồng mới: giá vốn, giá bán, nút Bán, hao hụt, báo cáo tháng chi tiết.
+
+**Thay đổi so với v0.2:** thêm hai vai shop; món shop có `costPrice` / `sellPrice` (VND, mặc định 0); bán trừ tồn giống tiêu dùng và lưu giá tại lúc bán; báo cáo shop liệt kê mọi món còn trong kho và món đã xóa còn lịch sử tiêu dùng / bán / hao hụt.
 
 ## Mục lục
 
@@ -34,7 +36,10 @@ PantryKeep là ứng dụng web local giúp **một hộ gia đình** quản lý
 | UC-06 | Tiêu dùng và điều chỉnh tồn | [use-cases/uc-06-dieu-chinh-ton.md](use-cases/uc-06-dieu-chinh-ton.md) |
 | UC-07 | Xem cảnh báo hạn dùng | [use-cases/uc-07-canh-bao-han-dung.md](use-cases/uc-07-canh-bao-han-dung.md) |
 | UC-08 | Quản lý danh sách đi chợ | [use-cases/uc-08-danh-sach-di-cho.md](use-cases/uc-08-danh-sach-di-cho.md) |
-| UC-09 | Xem báo cáo hao hụt | [use-cases/uc-09-bao-cao-hao-hut.md](use-cases/uc-09-bao-cao-hao-hut.md) |
+| UC-09 | Xem báo cáo hao hụt (hộ) | [use-cases/uc-09-bao-cao-hao-hut.md](use-cases/uc-09-bao-cao-hao-hut.md) |
+| UC-10 | Bán hàng tại shop | [use-cases/uc-10-ban-hang.md](use-cases/uc-10-ban-hang.md) |
+| UC-11 | Xem báo cáo tháng shop | [use-cases/uc-11-bao-cao-thang-shop.md](use-cases/uc-11-bao-cao-thang-shop.md) |
+| UC-12 | Ghi hao hụt shop | [use-cases/uc-12-hao-hut-shop.md](use-cases/uc-12-hao-hut-shop.md) |
 
 ## Features
 
@@ -45,12 +50,15 @@ PantryKeep là ứng dụng web local giúp **một hộ gia đình** quản lý
 | F-03 | Tiêu dùng và điều chỉnh tồn | [features/f-03-dieu-chinh-ton.md](features/f-03-dieu-chinh-ton.md) |
 | F-04 | Cảnh báo hạn dùng | [features/f-04-canh-bao-han-dung.md](features/f-04-canh-bao-han-dung.md) |
 | F-05 | Danh sách đi chợ | [features/f-05-danh-sach-di-cho.md](features/f-05-danh-sach-di-cho.md) |
-| F-06 | Báo cáo hao hụt | [features/f-06-bao-cao-hao-hut.md](features/f-06-bao-cao-hao-hut.md) |
-| F-07 | Quản lý thành viên hộ | [features/f-07-quan-ly-thanh-vien.md](features/f-07-quan-ly-thanh-vien.md) |
+| F-06 | Báo cáo hao hụt (hộ) | [features/f-06-bao-cao-hao-hut.md](features/f-06-bao-cao-hao-hut.md) |
+| F-07 | Quản lý thành viên | [features/f-07-quan-ly-thanh-vien.md](features/f-07-quan-ly-thanh-vien.md) |
+| F-08 | Bán hàng shop | [features/f-08-ban-hang-shop.md](features/f-08-ban-hang-shop.md) |
+| F-09 | Báo cáo tháng shop | [features/f-09-bao-cao-thang-shop.md](features/f-09-bao-cao-thang-shop.md) |
+| F-10 | Hao hụt shop | [features/f-10-hao-hut-shop.md](features/f-10-hao-hut-shop.md) |
 
 ## Mockup màn hình
 
-HTML mockup để review: [`docs/vi/mockups/index.html`](../../mockups/index.html)
+HTML mockup hộ: [`docs/vi/mockups/index.html`](../../mockups/index.html). Mockup shop: [`docs/vi/mockups/shop/`](../../mockups/shop/dashboard.html).
 
 ## Sản phẩm song song
 

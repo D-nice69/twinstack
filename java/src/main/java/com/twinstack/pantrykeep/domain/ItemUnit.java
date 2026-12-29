@@ -1,20 +1,16 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 public enum ItemUnit {
-    CAI("cái"),
-    HOP("hộp"),
-    GOI("gói"),
-    G("g"),
-    ML("ml"),
-    LIT("lít");
-
-    private final String label;
-
-    ItemUnit(String label) {
-        this.label = label;
-    }
+    CAI,
+    HOP,
+    GOI,
+    G,
+    ML,
+    LIT;
 
     public String label() {
-        return label;
+        return Messages.get("unit." + name());
     }
 }

@@ -1,19 +1,15 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 public enum ItemCategory {
-    THUC_PHAM("Thực phẩm"),
-    DO_UONG("Đồ uống"),
-    GIA_VI("Gia vị"),
-    VE_SINH("Vệ sinh"),
-    KHAC("Khác");
-
-    private final String label;
-
-    ItemCategory(String label) {
-        this.label = label;
-    }
+    THUC_PHAM,
+    DO_UONG,
+    GIA_VI,
+    VE_SINH,
+    KHAC;
 
     public String label() {
-        return label;
+        return Messages.get("category." + name());
     }
 }

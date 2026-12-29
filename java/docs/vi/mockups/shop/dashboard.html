@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard shop — PantryKeep</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">PantryKeep</a>
+      <p class="shop-kicker">Shop</p>
+      <nav>
+        <a class="active" href="dashboard.html">Dashboard</a>
+        <a href="items.html">Kho</a>
+        <a href="expiry.html">Hạn dùng</a>
+        <a href="shopping.html">Đi chợ</a>
+        <a href="report.html">Báo cáo</a>
+        <a href="members.html">Thành viên</a>
+        <a href="../login.html">Đăng xuất</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Xin chào, Admin shop</h1>
+          <p class="muted">Hôm nay 29/12/2026 · Asia/Ho_Chi_Minh</p>
+        </div>
+        <a class="btn btn-primary btn-small" href="item-form.html">Thêm món</a>
+      </div>
+      <div class="cards">
+        <div class="card"><span class="muted">Sắp hết hạn</span><strong>1</strong></div>
+        <div class="card"><span class="muted">Đã hết hạn</span><strong>1</strong></div>
+        <div class="card"><span class="muted">Cần đi chợ</span><strong>2</strong></div>
+      </div>
+      <section class="panel">
+        <h2>Cảnh báo hạn dùng</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Món</th><th>Vị trí</th><th>Tồn</th><th>Hạn</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td>Sữa tươi</td><td>Tủ lạnh</td><td>2 hộp</td><td>30/12/2026</td><td><span class="badge badge-soon">Sắp hết hạn</span></td></tr>
+              <tr><td>Rau muống</td><td>Tủ lạnh</td><td>1 bó</td><td>28/12/2026</td><td><span class="badge badge-expired">Đã hết hạn</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

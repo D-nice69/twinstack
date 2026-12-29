@@ -1,5 +1,7 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,6 +24,11 @@ public final class Item {
     private final LocalDate expiryDate;
     private final String note;
     private final Instant createdAt;
+    private final Catalog catalog;
+    private final int costPrice;
+    private final int sellPrice;
+    private final boolean deleted;
+    private final String groupId;
 
     public Item(
             String name,
@@ -42,7 +49,41 @@ public final class Item {
                 reorderThreshold,
                 expiryDate,
                 note,
-                Instant.now());
+                Instant.now(),
+                Catalog.HOUSEHOLD,
+                0,
+                0,
+                false,
+                null);
+    }
+
+    public static Item shop(
+            String name,
+            ItemCategory category,
+            ItemLocation location,
+            ItemUnit unit,
+            BigDecimal quantity,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note,
+            Integer costPrice,
+            Integer sellPrice) {
+        return new Item(
+                UUID.randomUUID().toString(),
+                name,
+                category,
+                location,
+                unit,
+                quantity,
+                reorderThreshold,
+                expiryDate,
+                note,
+                Instant.now(),
+                Catalog.SHOP,
+                requirePrice(costPrice),
+                requirePrice(sellPrice),
+                false,
+                null);
     }
 
     public static Item restore(
@@ -56,8 +97,50 @@ public final class Item {
             LocalDate expiryDate,
             String note,
             Instant createdAt) {
+        return restore(
+                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt,
+                Catalog.HOUSEHOLD, 0, 0, false, null);
+    }
+
+    public static Item restore(
+            String id,
+            String name,
+            ItemCategory category,
+            ItemLocation location,
+            ItemUnit unit,
+            BigDecimal quantity,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note,
+            Instant createdAt,
+            Catalog catalog,
+            int costPrice,
+            int sellPrice,
+            boolean deleted) {
+        return restore(
+                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt,
+                catalog, costPrice, sellPrice, deleted, null);
+    }
+
+    public static Item restore(
+            String id,
+            String name,
+            ItemCategory category,
+            ItemLocation location,
+            ItemUnit unit,
+            BigDecimal quantity,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note,
+            Instant createdAt,
+            Catalog catalog,
+            int costPrice,
+            int sellPrice,
+            boolean deleted,
+            String groupId) {
         return new Item(
-                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt);
+                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt,
+                catalog, costPrice, sellPrice, deleted, groupId);
     }
 
     Item(
@@ -71,16 +154,42 @@ public final class Item {
             LocalDate expiryDate,
             String note,
             Instant createdAt) {
+        this(
+                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt,
+                Catalog.HOUSEHOLD, 0, 0, false, null);
+    }
+
+    private Item(
+            String id,
+            String name,
+            ItemCategory category,
+            ItemLocation location,
+            ItemUnit unit,
+            BigDecimal quantity,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note,
+            Instant createdAt,
+            Catalog catalog,
+            int costPrice,
+            int sellPrice,
+            boolean deleted,
+            String groupId) {
         this.name = normalizeName(name);
-        this.category = Objects.requireNonNull(category, "Nhóm món không được để trống.");
-        this.location = Objects.requireNonNull(location, "Vị trí không được để trống.");
-        this.unit = Objects.requireNonNull(unit, "Đơn vị không được để trống.");
-        this.quantity = requireQuantity(quantity, "Số lượng");
-        this.reorderThreshold = requireQuantity(reorderThreshold, "Ngưỡng đi chợ");
+        this.category = Objects.requireNonNull(category, Messages.get("error.item.category.blank"));
+        this.location = Objects.requireNonNull(location, Messages.get("error.item.location.blank"));
+        this.unit = Objects.requireNonNull(unit, Messages.get("error.item.unit.blank"));
+        this.quantity = requireQuantity(quantity, Messages.get("field.quantity"));
+        this.reorderThreshold = requireQuantity(reorderThreshold, Messages.get("field.threshold"));
         this.expiryDate = expiryDate;
         this.note = normalizeNote(note);
         this.id = Objects.requireNonNull(id, "id");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
+        this.catalog = catalog == null ? Catalog.HOUSEHOLD : catalog;
+        this.costPrice = requirePrice(costPrice);
+        this.sellPrice = requirePrice(sellPrice);
+        this.deleted = deleted;
+        this.groupId = groupId == null || groupId.isBlank() ? null : groupId;
     }
 
     public String getId() {
@@ -123,7 +232,88 @@ public final class Item {
         return createdAt;
     }
 
+    public Catalog getCatalog() {
+        return catalog;
+    }
+
+    public int getCostPrice() {
+        return costPrice;
+    }
+
+    public int getSellPrice() {
+        return sellPrice;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public String getGroupId() {
+        return groupId;
+    }
+
+    public Item withCatalog(Catalog nextCatalog) {
+        return restore(
+                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt,
+                nextCatalog, costPrice, sellPrice, deleted, groupId);
+    }
+
+    public Item withGroupId(String nextGroupId) {
+        return restore(
+                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt,
+                catalog, costPrice, sellPrice, deleted, nextGroupId);
+    }
+
+    public Item withDetails(
+            String name,
+            ItemCategory category,
+            ItemLocation location,
+            ItemUnit unit,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note) {
+        return withDetails(name, category, location, unit, reorderThreshold, expiryDate, note, costPrice, sellPrice);
+    }
+
+    public Item withDetails(
+            String name,
+            ItemCategory category,
+            ItemLocation location,
+            ItemUnit unit,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note,
+            Integer nextCostPrice,
+            Integer nextSellPrice) {
+        return restore(
+                id,
+                name,
+                category,
+                location,
+                unit,
+                quantity,
+                reorderThreshold,
+                expiryDate,
+                note,
+                createdAt,
+                catalog,
+                requirePrice(nextCostPrice),
+                requirePrice(nextSellPrice),
+                deleted,
+                groupId);
+    }
+
+    public Item withDeleted(boolean nextDeleted) {
+        return restore(
+                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt,
+                catalog, costPrice, sellPrice, nextDeleted, groupId);
+    }
+
     public Item withQuantity(BigDecimal newQuantity) {
+        return withStock(newQuantity, expiryDate);
+    }
+
+    public Item withStock(BigDecimal newQuantity, LocalDate newExpiryDate) {
         return restore(
                 id,
                 name,
@@ -132,9 +322,14 @@ public final class Item {
                 unit,
                 newQuantity,
                 reorderThreshold,
-                expiryDate,
+                newExpiryDate,
                 note,
-                createdAt);
+                createdAt,
+                catalog,
+                costPrice,
+                sellPrice,
+                deleted,
+                groupId);
     }
 
     public boolean belowOrAtThreshold() {
@@ -161,11 +356,11 @@ public final class Item {
 
     private static String normalizeName(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Tên món không được để trống.");
+            throw new IllegalArgumentException(Messages.get("error.item.name.blank"));
         }
         String trimmed = name.trim();
         if (trimmed.length() > NAME_MAX) {
-            throw new IllegalArgumentException("Tên món tối đa 80 ký tự.");
+            throw new IllegalArgumentException(Messages.get("error.item.name.tooLong"));
         }
         return trimmed;
     }
@@ -176,28 +371,36 @@ public final class Item {
         }
         String trimmed = note.trim();
         if (trimmed.length() > NOTE_MAX) {
-            throw new IllegalArgumentException("Ghi chú tối đa 200 ký tự.");
+            throw new IllegalArgumentException(Messages.get("error.item.note.tooLong"));
         }
         return trimmed;
     }
 
     private static BigDecimal requireQuantity(BigDecimal value, String fieldLabel) {
         if (value == null) {
-            throw new IllegalArgumentException(fieldLabel + " không được để trống.");
+            throw new IllegalArgumentException(Messages.get("error.item.quantity.blank", fieldLabel));
         }
         if (value.signum() < 0) {
-            throw new IllegalArgumentException(fieldLabel + " phải lớn hơn hoặc bằng 0.");
+            throw new IllegalArgumentException(Messages.get("error.item.quantity.negative", fieldLabel));
         }
         BigDecimal normalized = value.stripTrailingZeros();
         if (normalized.scale() < 0) {
             normalized = normalized.setScale(0);
         }
         if (normalized.scale() > QUANTITY_SCALE) {
-            throw new IllegalArgumentException(fieldLabel + " tối đa 3 chữ số thập phân.");
+            throw new IllegalArgumentException(Messages.get("error.item.quantity.scale", fieldLabel));
         }
         if (normalized.compareTo(QUANTITY_MAX) > 0) {
-            throw new IllegalArgumentException(fieldLabel + " tối đa 999999.999.");
+            throw new IllegalArgumentException(Messages.get("error.item.quantity.max", fieldLabel));
         }
         return normalized;
+    }
+
+    public static int requirePrice(Integer value) {
+        int price = value == null ? 0 : value;
+        if (price < 0) {
+            throw new IllegalArgumentException(Messages.get("error.item.price.negative"));
+        }
+        return price;
     }
 }

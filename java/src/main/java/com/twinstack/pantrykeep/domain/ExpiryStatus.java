@@ -1,18 +1,14 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 public enum ExpiryStatus {
-    NONE("Không theo dõi hạn"),
-    FRESH("Còn hạn"),
-    SOON("Sắp hết hạn"),
-    EXPIRED("Đã hết hạn");
-
-    private final String label;
-
-    ExpiryStatus(String label) {
-        this.label = label;
-    }
+    NONE,
+    FRESH,
+    SOON,
+    EXPIRED;
 
     public String label() {
-        return label;
+        return Messages.get("expiryStatus." + name());
     }
 }

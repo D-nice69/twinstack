@@ -1,18 +1,15 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 public enum MovementType {
-    IN("Nhập thêm"),
-    CONSUME("Tiêu dùng"),
-    ADJUST("Kiểm kê"),
-    DISCARD("Bỏ hết hạn");
-
-    private final String label;
-
-    MovementType(String label) {
-        this.label = label;
-    }
+    IN,
+    CONSUME,
+    SELL,
+    ADJUST,
+    DISCARD;
 
     public String label() {
-        return label;
+        return Messages.get("movement." + name());
     }
 }

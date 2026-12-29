@@ -7,7 +7,7 @@
 **Priority:** Medium
 
 **Brief Description:**
-Chủ hộ xem tổng hợp món đã bỏ vì hết hạn theo tháng. Dùng để demo aggregation và giải thích index `createdAt` + `type`.
+Chủ hộ xem tổng hợp món nhà đã bỏ vì hết hạn theo tháng. UI và rule giữ như v0.2. Báo cáo tháng shop nằm ở F-09.
 
 **User Story:**
 **As a** Chủ hộ, **I want to** xem tháng này đã bỏ những món nào **so that** lần sau mua ít hơn.
@@ -33,8 +33,8 @@ Chủ hộ xem tổng hợp món đã bỏ vì hết hạn theo tháng. Dùng đ
 
 | Step | Actor/Action | System Response |
 |------|--------------|-----------------|
-| 1 | Chủ hộ mở `/reports` | Mặc định tháng hiện tại |
-| 2 | Hệ thống query DISCARD trong tháng | Bảng món + tổng lần bỏ |
+| 1 | Chủ hộ mở `/reports` | React gọi API, mặc định tháng hiện tại |
+| 2 | API query DISCARD trong tháng | React vẽ bảng món + tổng lần bỏ |
 
 **Error Handling:**
 

@@ -1,7 +1,7 @@
 # Use Case: Xem cảnh báo hạn dùng
 
 **Use Case ID:** UC-07  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Draft
 
 ---
@@ -11,33 +11,34 @@
 **Use Case Name:** Xem cảnh báo hạn dùng
 
 **Brief Description:**
-Chủ hộ hoặc Thành viên mở Dashboard hoặc màn Hạn dùng. Hệ thống liệt kê món có hạn trong 3 ngày tới và món đã quá hạn, theo ngày `Asia/Ho_Chi_Minh`.
+Người dùng kho mở Dashboard hoặc màn Hạn dùng trên React. API liệt kê món cùng catalog có hạn trong 3 ngày tới và món đã quá hạn, theo ngày `Asia/Ho_Chi_Minh`. React không tự tính trạng thái hạn.
 
 **Actor(s):**
-- **Primary Actor:** Chủ hộ
-- **Secondary Actor(s):** Thành viên hộ
+- **Primary Actor:** Chủ hộ, Admin shop
+- **Secondary Actor(s):** Thành viên hộ, Thành viên shop
 
 **Priority:** High
 
 **Preconditions:**
-- Actor đã đăng nhập với vai Chủ hộ hoặc Thành viên
+- Actor đã đăng nhập với vai dùng được kho hộ hoặc shop
 
 **Postconditions:**
 - Danh sách cảnh báo khớp hạn dùng hiện tại
 - Không đổi dữ liệu kho
 
 **Trigger:**
-Actor mở `/dashboard` hoặc `/expiry` vào buổi sáng hoặc bất kỳ lúc nào.
+Actor mở `/dashboard` hoặc `/expiry`.
 
 ---
 
 ## 2. Main Success Scenario (Basic Flow)
 
 1. Actor mở Dashboard
-2. Hệ thống lấy ngày hôm nay theo `Asia/Ho_Chi_Minh`
-3. Hệ thống hiện thẻ **Sắp hết hạn** (hạn từ hôm nay đến hôm nay + 3) và **Đã hết hạn** (hạn < hôm nay), bỏ món `expiryDate = null` và món quantity = 0
-4. Actor mở một dòng để xem vị trí và tồn
-5. Use case kết thúc thành công
+2. React `GET /api/v1/dashboard`
+3. API lấy ngày hôm nay theo `Asia/Ho_Chi_Minh` và trả số món Sắp hết hạn, Đã hết hạn, Cần đi chợ, kèm danh sách cảnh báo
+4. React hiện ba thẻ và bảng; món `expiryDate = null` và quantity = 0 không vào cảnh báo
+5. Actor mở một dòng để xem vị trí và tồn
+6. Use case kết thúc thành công
 
 ---
 
@@ -47,14 +48,14 @@ Actor mở `/dashboard` hoặc `/expiry` vào buổi sáng hoặc bất kỳ lú
 **Condition:** Không món nào SOON hoặc EXPIRED
 
 **Steps:**
-1. Hệ thống hiện `Không có món sắp hết hạn hoặc đã hết hạn.`
+1. React hiện `Không có món sắp hết hạn hoặc đã hết hạn.`
 2. Use case kết thúc
 
 ### 3.2 Alternative Flow B: Chủ hộ bỏ món hết hạn
 **Condition:** Chủ hộ nhấn **Bỏ hết hạn** từ dòng EXPIRED
 
 **Steps:**
-1. Hệ thống chuyển sang UC-06 Alternative C
+1. React chuyển sang UC-06 Alternative C
 2. Sau khi lưu, dòng biến mất khỏi danh sách vì quantity = 0
 
 ---
@@ -65,8 +66,9 @@ Actor mở `/dashboard` hoặc `/expiry` vào buổi sáng hoặc bất kỳ lú
 **Condition:** `role = PENDING`
 
 **Steps:**
-1. Hệ thống chuyển `/pending`
-2. Không trả dữ liệu kho
+1. API trả 403 cho `/api/v1/dashboard`
+2. React chuyển `/pending`
+3. Không trả dữ liệu kho
 
 ---
 
@@ -86,7 +88,7 @@ Actor mở `/dashboard` hoặc `/expiry` vào buổi sáng hoặc bất kỳ lú
 | Req ID | Requirement Description |
 |--------|--------------------------|
 | FR-04-01 | Khi Chủ hộ hoặc Thành viên mở dashboard, hệ thống hiện đúng món SOON và EXPIRED theo ngày Việt Nam |
-| FR-04-02 | Khi không có món cảnh báo, hệ thống hiện empty state tiếng Việt |
+| FR-04-02 | Khi không có món cảnh báo, UI hiện empty state tiếng Việt |
 
 ---
 
@@ -96,7 +98,7 @@ Actor mở `/dashboard` hoặc `/expiry` vào buổi sáng hoặc bất kỳ lú
 
 | Data Element | Type | Required | Validation Rules |
 |--------------|------|----------|------------------|
-| today | date | Yes | hệ thống lấy theo `Asia/Ho_Chi_Minh` |
+| today | date | Yes | server lấy theo `Asia/Ho_Chi_Minh` |
 
 **Output Data:**
 
@@ -112,7 +114,7 @@ Actor mở `/dashboard` hoặc `/expiry` vào buổi sáng hoặc bất kỳ lú
 **Screen/Page:** Dashboard (`/dashboard`), Hạn dùng (`/expiry`)
 
 **Key UI Elements:**
-- Thẻ số lượng sắp hết hạn / đã hết hạn
+- Thẻ số lượng sắp hết hạn / đã hết hạn / cần đi chợ
 - Bảng món kèm badge chữ
 - Nút Bỏ hết hạn (Chủ hộ)
 

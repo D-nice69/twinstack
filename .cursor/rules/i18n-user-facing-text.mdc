@@ -1,0 +1,46 @@
+---
+description: User-facing copy lives in locale resource files, not in code or templates
+alwaysApply: true
+---
+
+# User-facing text lives in resource files
+
+New or edited **user-visible** strings must not be hardcoded in Java, C#, templates, or JS. Put them in the product’s locale files. Default locale is `vi-VN` until a second language is added.
+
+## What to extract
+
+- UI: labels, buttons, nav, titles, empty states, placeholders, flash/banner text
+- User-visible errors from domain, form parsing, persistence wrapping, 404/500 pages
+- Enum **display labels** (`ItemLocation`, `ExpiryStatus`, …). Keep enum **names** as English identifiers
+- Console menus and prompts (same keys as the matching web screen when the meaning is the same)
+
+## What stays as-is
+
+- Identifiers: class, method, enum constants, URL, CSS class, DB columns, log keys
+- Operator logs (may be English or Vietnamese; not shown in the UI)
+- Test code and assertion strings that pin the current locale copy
+- Mockups under `docs/vi/mockups/`, SRS, README, `run.md`
+- **User data**: item names, notes, reasons the household typed — never send these through i18n
+- SQL and config values (`data/pantry.db`, zone id)
+
+## File layout
+
+One basename per product; locale is a suffix, not a second hard-coded copy in code.
+
+- Java (Spring): `java/src/main/resources/messages.properties` (default `vi`) and later `messages_en.properties`
+- C# (when BillCycle UI exists): `.resx` beside the UI, same key names where the concept matches
+
+Key format: `area.screen.element` or `error.domain.field`, lowercase dotted, English words: `items.list.empty`, `error.item.name.blank`.
+
+## How to use
+
+- Template: Thymeleaf `#{items.list.title}`; parameter: `#{items.saved(name)}` with `{0}` in the file. Do not concatenate translated fragments (`"Đã lưu " + name`).
+- Java: inject `MessageSource`; resolve with `LocaleContextHolder.getLocale()`.
+- Domain may keep throwing a **message key** or a small exception type. The web/console layer turns the key into localized text. Do not add Spring types into `domain/`.
+- Dates, numbers, and currency: format with the active locale (`ViewFormat` / .NET culture), not by gluing strings.
+
+## Editing existing code
+
+Do not mass-migrate Phase 1–5 hardcoded Vietnamese unless the user asks. When you **touch** a file, move the strings you add or change. If a change would leave mixed hardcoded + keys on the same screen, say so and ask before extracting the rest.
+
+Existing tests that assert Vietnamese copy (`Tên món không được để trống.`) stay valid while the default locale is Vietnamese. New tests may keep asserting the default-locale sentence, or assert the key if the test is about lookup.

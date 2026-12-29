@@ -7,7 +7,7 @@
 **Priority:** High
 
 **Brief Description:**
-Món chạm ngưỡng tự vào danh sách đi chợ. Thành viên và Chủ hộ tick đã mua. Chỉ Chủ hộ nhập số lượng thực nhận vào kho.
+Món chạm ngưỡng tự vào danh sách đi chợ của catalog tương ứng. Thành viên và người quản lý nhóm tick đã mua. Chủ hộ nhập kho nhà; Admin shop nhập kho shop. UI hộ giữ như v0.2.
 
 **User Story:**
 **As a** Thành viên hộ, **I want to** tick sữa đã mua **so that** Chủ hộ biết việc đi chợ đã xong.
@@ -33,7 +33,7 @@ Món chạm ngưỡng tự vào danh sách đi chợ. Thành viên và Chủ h�
 
 | Step | Actor/Action | System Response |
 |------|--------------|-----------------|
-| 1 | Tồn sữa còn 1, ngưỡng 1 | Tạo dòng OPEN đề xuất 1 hộp |
+| 1 | Tồn sữa còn 1, ngưỡng 1 | API tạo dòng OPEN đề xuất 1 hộp |
 | 2 | Thành viên tick Đã mua | status = PURCHASED |
 | 3 | Chủ hộ nhập 2 hộp | quantity += 2, ghi IN |
 
@@ -58,7 +58,7 @@ Món chạm ngưỡng tự vào danh sách đi chợ. Thành viên và Chủ h�
 **FR-05-01: Tự sinh danh sách**
 
 **Description:**
-Sau mỗi lần tồn thay đổi, nếu `quantity ≤ reorderThreshold` và chưa có dòng OPEN cho món đó, hệ thống tạo dòng OPEN với `suggestedQty`.
+Sau mỗi lần tồn thay đổi, nếu `quantity ≤ reorderThreshold` và chưa có dòng đang mở cho món đó, hệ thống tạo dòng OPEN với `suggestedQty`.
 
 **Acceptance Criteria:**
 - Không tạo trùng hai dòng OPEN cho cùng một món
@@ -104,7 +104,7 @@ Khi Thành viên hoặc Chủ hộ tick Đã mua, hệ thống lưu người tic
 - `/shopping`
 
 **Key UI Elements:**
-- Checkbox Đã mua
+- Nút Đã mua
 - Form nhập kho
 
 **UI Reference:** `docs/vi/mockups/shopping.html`

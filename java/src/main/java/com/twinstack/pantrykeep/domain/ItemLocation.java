@@ -1,18 +1,14 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 public enum ItemLocation {
-    TU_LANH("Tủ lạnh"),
-    TU_DONG("Tủ đông"),
-    KE_BEP("Kệ bếp"),
-    KHO("Kho");
-
-    private final String label;
-
-    ItemLocation(String label) {
-        this.label = label;
-    }
+    TU_LANH,
+    TU_DONG,
+    KE_BEP,
+    KHO;
 
     public String label() {
-        return label;
+        return Messages.get("location." + name());
     }
 }

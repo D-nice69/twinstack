@@ -1,7 +1,7 @@
 # Use Case: Quản lý món trong kho
 
 **Use Case ID:** UC-05  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Draft
 
 ---
@@ -11,16 +11,16 @@
 **Use Case Name:** Quản lý món trong kho
 
 **Brief Description:**
-Chủ hộ thêm, sửa, xóa món. Thành viên chỉ xem danh sách và lọc. Hệ thống lưu `Item` và ghi `StockMovement` loại `IN` khi tạo món với số lượng > 0.
+Chủ hộ thêm, sửa, xóa món kho nhà; form hộ không đổi. Admin shop thêm, sửa, xóa món kho shop, kèm giá vốn và giá bán (trống = 0). Thành viên từng nhóm chỉ xem kho của nhóm mình. API lưu `Item` và ghi `StockMovement` loại `IN` khi tạo món với số lượng > 0.
 
 **Actor(s):**
-- **Primary Actor:** Chủ hộ
-- **Secondary Actor(s):** Thành viên hộ (chỉ xem)
+- **Primary Actor:** Chủ hộ, Admin shop
+- **Secondary Actor(s):** Thành viên hộ, Thành viên shop (chỉ xem)
 
 **Priority:** High
 
 **Preconditions:**
-- Actor đã đăng nhập với vai `HOUSEHOLD_OWNER` hoặc `HOUSEHOLD_MEMBER`
+- Actor đã đăng nhập với vai dùng được kho: hộ hoặc shop
 
 **Postconditions:**
 - Kho phản ánh món mới/đã sửa/đã xóa
@@ -33,11 +33,11 @@ Chủ hộ nhấn **Thêm món** hoặc mở **Kho**.
 
 ## 2. Main Success Scenario (Basic Flow)
 
-1. Chủ hộ mở **Kho**
-2. Hệ thống hiện bảng món, mới cập nhật trước, phân trang 50
+1. Chủ hộ mở **Kho** (`/items`)
+2. React `GET /api/v1/items` và hiện bảng món, mới cập nhật trước, phân trang 50
 3. Chủ hộ nhấn **Thêm món**, nhập `Sữa tươi`, `DO_UONG`, `TU_LANH`, `HOP`, số lượng `2`, ngưỡng `1`, hạn `22/12/2026`
-4. Hệ thống validate, lưu item, ghi movement `IN` +2
-5. Hệ thống mở lại danh sách kho với dòng Sữa tươi
+4. React `POST /api/v1/items`; API validate, lưu item, ghi movement `IN` +2
+5. React mở lại `/items` với dòng Sữa tươi và banner thành công
 6. Use case kết thúc thành công
 
 ---
@@ -48,44 +48,45 @@ Chủ hộ nhấn **Thêm món** hoặc mở **Kho**.
 **Condition:** Actor là `HOUSEHOLD_MEMBER`
 
 **Steps:**
-1. Hệ thống hiện bảng kho và bộ lọc
-2. Hệ thống ẩn nút Thêm / Sửa / Xóa
+1. React hiện bảng kho và bộ lọc
+2. React ẩn nút Thêm / Sửa / Xóa; API vẫn 403 nếu gọi ghi
 3. Use case kết thúc ở chế độ xem
 
 ### 3.2 Alternative Flow B: Sửa món
 **Condition:** Chủ hộ nhấn **Sửa** trên một dòng
 
 **Steps:**
-1. Hệ thống mở form với dữ liệu hiện tại
+1. React mở `/items/{id}/edit` với dữ liệu `GET /api/v1/items/{id}`
 2. Chủ hộ đổi hạn dùng hoặc ngưỡng, nhấn **Lưu**
-3. Hệ thống cập nhật item; nếu số lượng không đổi thì không ghi movement
+3. API `PUT` cập nhật item; nếu số lượng không đổi thì không ghi movement
 4. Rejoin danh sách kho
 
 ### 3.3 Alternative Flow C: Lọc kho
 **Condition:** Actor chọn vị trí `TU_LANH` và trạng thái `SOON`
 
 **Steps:**
-1. Hệ thống trả các món tủ lạnh sắp hết hạn trong 3 ngày
-2. Use case kết thúc trên danh sách đã lọc
+1. React gọi `GET /api/v1/items?location=TU_LANH&expiry=SOON`
+2. API trả các món tủ lạnh sắp hết hạn trong 3 ngày
+3. Use case kết thúc trên danh sách đã lọc
 
 ---
 
 ## 4. Exception Flows (Error Handling)
 
 ### 4.1 Exception A: Tên rỗng hoặc số lượng âm
-**Condition:** Validate form thất bại
+**Condition:** Validate thất bại
 
 **Steps:**
-1. Hệ thống không lưu
-2. Hệ thống hiện lỗi dưới field
+1. API không lưu, trả 400 kèm `fieldErrors`
+2. React hiện lỗi dưới field
 3. Form giữ giá trị đã nhập
 
-### 4.2 Exception B: Thành viên POST thêm món
+### 4.2 Exception B: Thành viên gọi API thêm món
 **Condition:** Request ghi từ `HOUSEHOLD_MEMBER`
 
 **Steps:**
-1. Hệ thống trả 403
-2. Hệ thống không đổi DB
+1. API trả 403
+2. DB không đổi
 
 ---
 
@@ -95,7 +96,7 @@ Chủ hộ nhấn **Thêm món** hoặc mở **Kho**.
 |---------|-------------|
 | BR-05-01 | `quantity` ≥ 0; `reorderThreshold` ≥ 0 |
 | BR-05-02 | Tên món unique trong cùng `location` sau khi trim và không phân biệt hoa thường — `[Cần xác nhận]` nếu cho trùng tên khác vị trí thì vẫn unique theo cặp `(name, location)` |
-| BR-05-03 | Xóa món cần xác nhận; lịch sử `DISCARD`/`CONSUME` giữ để báo cáo |
+| BR-05-03 | Xóa món cần xác nhận trên UI; lịch sử `DISCARD`/`CONSUME` giữ để báo cáo |
 | BR-05-04 | Thành viên không sửa món |
 
 ---
@@ -105,7 +106,7 @@ Chủ hộ nhấn **Thêm món** hoặc mở **Kho**.
 | Req ID | Requirement Description |
 |--------|--------------------------|
 | FR-02-01 | Khi Chủ hộ lưu form thêm món hợp lệ, hệ thống tạo `Item` và movement `IN` nếu số lượng > 0 |
-| FR-02-02 | Khi Thành viên mở `/items`, hệ thống trả danh sách chỉ đọc |
+| FR-02-02 | Khi Thành viên mở `/items`, UI gọi API và hiện danh sách chỉ đọc |
 | FR-02-03 | Khi lọc `location` + trạng thái hạn, hệ thống trả đúng tập món trong ≤ 200 ms với ≤ 2.000 món |
 
 ---
@@ -122,7 +123,7 @@ Chủ hộ nhấn **Thêm món** hoặc mở **Kho**.
 | unit | enum | Yes | thuộc danh sách đơn vị |
 | quantity | decimal | Yes | ≥ 0 |
 | reorderThreshold | decimal | Yes | ≥ 0 |
-| expiryDate | date | No | `DD/MM/YYYY` trên UI |
+| expiryDate | date | No | `DD/MM/YYYY` trên UI; JSON `YYYY-MM-DD` hoặc `DD/MM/YYYY` — TBD Basic Design, một format duy nhất |
 | note | string | No | ≤ 200 ký tự |
 
 **Output Data:**
@@ -130,7 +131,7 @@ Chủ hộ nhấn **Thêm món** hoặc mở **Kho**.
 | Data Element | Type | Description |
 |--------------|------|-------------|
 | item.id | UUID | Món vừa tạo |
-| expiryStatus | enum | `NONE`/`FRESH`/`SOON`/`EXPIRED` |
+| expiryStatus | enum | `NONE`/`FRESH`/`SOON`/`EXPIRED` do server tính |
 
 ---
 
@@ -142,6 +143,7 @@ Chủ hộ nhấn **Thêm món** hoặc mở **Kho**.
 - Bảng kho, bộ lọc vị trí/hạn
 - Nút Thêm món (Chủ hộ)
 - Form món
+- Hộp thoại xác nhận xóa
 
 **UI Reference:** `docs/vi/mockups/items.html`, `docs/vi/mockups/item-form.html`
 

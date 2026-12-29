@@ -16,6 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Chạy {@link ItemStore} trên file SQLite tạm, mỗi test một file riêng.
@@ -39,6 +40,7 @@ class ItemStoreTest {
 
     @AfterEach
     void closeStore() {
+        ActorContext.clear();
         store.close();
     }
 
@@ -238,6 +240,26 @@ class ItemStoreTest {
     }
 
     @Test
+    void receiveAfterDiscardRequiresNewExpiry() {
+        Item milk = milk("2", "1", today.minusDays(1));
+        store.add(milk);
+        store.discardExpired(milk.getId(), today, null);
+        ShoppingItem line = store.shoppingList().get(0);
+        store.markPurchased(line.getId(), true);
+
+        IllegalArgumentException missing = assertThrows(
+                IllegalArgumentException.class,
+                () -> store.receivePurchased(line.getId(), new BigDecimal("2"), null, today));
+        assertEquals("Hàng mới cần hạn dùng mới.", missing.getMessage());
+
+        Item updated = store.receivePurchased(
+                line.getId(), new BigDecimal("2"), today.plusDays(10), today);
+        assertEquals(0, updated.getQuantity().compareTo(new BigDecimal("2")));
+        assertEquals(today.plusDays(10), updated.getExpiryDate());
+        assertEquals(ExpiryStatus.FRESH, ExpiryCalculator.status(updated, today));
+    }
+
+    @Test
     void receivePurchasedAddsStockRecordsInAndRemovesLine() {
         Item milk = milk("1", "1", null);
         store.add(milk);
@@ -275,6 +297,126 @@ class ItemStoreTest {
         store.discardExpired(milk.getId(), today, null);
 
         assertTrue(store.wasteReport(YearMonth.now(ZONE).minusMonths(1)).isEmpty());
+    }
+
+    @Test
+    void shopCatalogIsHiddenFromHouseholdList() {
+        store.add(milk("2", "1", null));
+        ActorContext.set("shop.admin@local", Catalog.SHOP);
+        store.add(Item.shop(
+                "Sữa shop",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                new BigDecimal("4"),
+                BigDecimal.ONE,
+                today.plusDays(5),
+                null,
+                9000,
+                12000));
+
+        assertEquals(1, store.allNewestFirst().size());
+        assertEquals("Sữa shop", store.allNewestFirst().get(0).getName());
+
+        ActorContext.clear();
+        assertEquals(1, store.allNewestFirst().size());
+        assertEquals("Sữa tươi", store.allNewestFirst().get(0).getName());
+    }
+
+    @Test
+    void sellSnapshotsPricesAndLowersStock() {
+        ActorContext.set("shop.admin@local", Catalog.SHOP);
+        Item milk = Item.shop(
+                "Sữa tươi",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                new BigDecimal("2"),
+                BigDecimal.ONE,
+                today.plusDays(10),
+                null,
+                9000,
+                12000);
+        store.add(milk);
+
+        Item updated = store.sell(milk.getId(), BigDecimal.ONE);
+        assertEquals(0, updated.getQuantity().compareTo(BigDecimal.ONE));
+
+        store.update(milk.getId(), Item.shop(
+                "Sữa tươi",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                updated.getQuantity(),
+                BigDecimal.ONE,
+                today.plusDays(10),
+                null,
+                10000,
+                15000));
+
+        List<StockMovement> sells = movements(MovementType.SELL);
+        assertEquals(1, sells.size());
+        assertEquals(9000, sells.get(0).getUnitCostPrice());
+        assertEquals(12000, sells.get(0).getUnitSellPrice());
+    }
+
+    @Test
+    void shopWasteCanBePartialAndUnexpired() {
+        ActorContext.set("shop.admin@local", Catalog.SHOP);
+        Item milk = Item.shop(
+                "Sữa tươi",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                new BigDecimal("5"),
+                BigDecimal.ONE,
+                today.plusDays(10),
+                null,
+                0,
+                0);
+        store.add(milk);
+
+        Item updated = store.waste(milk.getId(), new BigDecimal("2"), "Đổ");
+        assertEquals(0, updated.getQuantity().compareTo(new BigDecimal("3")));
+        assertEquals(1, movements(MovementType.DISCARD).size());
+    }
+
+    @Test
+    void shopDeleteKeepsItemForMonthReport() {
+        ActorContext.set("shop.admin@local", Catalog.SHOP);
+        Item milk = Item.shop(
+                "Sữa tươi",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                new BigDecimal("2"),
+                BigDecimal.ONE,
+                today.plusDays(10),
+                null,
+                9000,
+                12000);
+        store.add(milk);
+        store.sell(milk.getId(), BigDecimal.ONE);
+        store.delete(milk.getId());
+
+        assertTrue(store.allNewestFirst().isEmpty());
+        List<ShopMonthLine> rows = store.shopMonthReport(YearMonth.now(ZONE));
+        assertEquals(1, rows.size());
+        assertTrue(rows.get(0).deleted());
+        assertEquals(0, rows.get(0).closingQty().signum());
+        assertEquals(0, rows.get(0).soldQty().compareTo(BigDecimal.ONE));
+        assertEquals(12000, rows.get(0).revenue());
+        assertEquals(9000, rows.get(0).cogs());
+    }
+
+    @Test
+    void householdDiscardDoesNotEnterShopWasteWhenShopHasNone() {
+        store.add(milk("3", "0", today.minusDays(3)));
+        store.discardExpired(store.allNewestFirst().get(0).getId(), today, null);
+        ActorContext.set("shop.admin@local", Catalog.SHOP);
+        assertTrue(store.shopMonthReport(YearMonth.now(ZONE)).isEmpty());
+        ActorContext.clear();
+        assertFalse(store.wasteReport(YearMonth.now(ZONE)).isEmpty());
     }
 
     @Test

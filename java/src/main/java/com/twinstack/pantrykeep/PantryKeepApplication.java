@@ -4,7 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * Phase 5 entry point: web Spring Boot + Thymeleaf. Console Phase 4 vẫn chạy qua {@link App}.
+ * Entry point API Spring Boot. UI là React trong {@code java/web/}. Console Phase 4 vẫn chạy qua {@link App}.
  */
 @SpringBootApplication
 public class PantryKeepApplication {

@@ -1,6 +1,6 @@
 # Lệnh chạy PantryKeep (Java)
 
-Phase 5: app chạy trên **trình duyệt** (Spring Boot + Thymeleaf), chưa có đăng nhập. Console Phase 4 vẫn chạy được. Cả hai dùng chung file `data/pantry.db`.
+React SPA (`java/web`, cổng **5173**) gọi JSON API (`/api/v1`, cổng **8080**). Web bắt đăng nhập. Console Phase 4 vẫn chạy được. Tất cả dùng chung file `data/pantry.db`. Tài khoản seed: Super admin `super@local` / `Super@local1`; chủ hộ `admin@local` / `Admin@local1`; admin shop `shop.admin@local` / `Shop@local1`. Không còn trang đăng ký: Super admin tạo chủ hộ / admin shop; chủ hộ và admin shop tự thêm thành viên trong nhóm của mình.
 
 Mọi lệnh Java chạy từ thư mục project:
 
@@ -25,22 +25,43 @@ Nếu thấy Java 21: terminal cũ chưa nhận `~/.zshrc` mới → `source ~/.
 
 ---
 
-## 2. Bật web (Phase 5)
+## 2. Bật web (React + API)
+
+Cần **hai** terminal.
+
+**Terminal 1 — API Spring:**
 
 ```bash
 cd ~/Documents/twinstack-lab/java
 mvn spring-boot:run
 ```
 
-Chờ dòng `Started PantryKeepApplication in ... seconds`, rồi mở: [http://localhost:8080](http://localhost:8080)
+Chờ dòng `Started PantryKeepApplication in ... seconds`. Lần bật đầu tạo tài khoản `admin@local` nếu chưa có. Kiểm tra dashboard **không** cookie phải `401`:
+
+```bash
+curl -i http://localhost:8080/api/v1/dashboard
+```
+
+**Terminal 2 — React:**
+
+```bash
+cd ~/Documents/twinstack-lab/java/web
+pnpm install          # lần đầu, cần mạng
+pnpm dev
+```
+
+Mở: [http://localhost:5173](http://localhost:5173) → trang **Đăng nhập**. Gõ `admin@local` / `Admin@local1`.
 
 Việc xảy ra:
 
-1. Maven biên dịch code, chạy JVM mới với class `PantryKeepApplication`
-2. Spring tạo bean `ItemStore` → mở (hoặc tạo) `data/pantry.db` và các bảng
-3. Tomcat nhúng nghe ở `127.0.0.1:8080` — chỉ máy mình vào được (chưa có đăng nhập)
+1. Maven biên dịch code, chạy JVM với class `PantryKeepApplication`
+2. Spring tạo bean `ItemStore` và `UserStore` → mở (hoặc tạo) `data/pantry.db`, bảng kho và bảng `users`
+3. Tomcat nghe `127.0.0.1:8080` — chỉ máy mình vào được
+4. Vite phục vụ React ở `localhost:5173`; trình duyệt gọi API với cookie phiên + header CSRF, CORS origin `http://localhost:5173`
 
-Lần đầu Maven tải Spring Boot, Tomcat, Thymeleaf (~35 MB, cần mạng).
+Lần đầu Maven tải Spring Boot và Tomcat. Lần đầu `pnpm install` tải React/Vite.
+
+Mở [http://localhost:8080](http://localhost:8080) sẽ chuyển sang [http://localhost:5173](http://localhost:5173).
 
 Kiểm tra app sống (không cần trình duyệt):
 
@@ -70,8 +91,12 @@ java -jar target/pantry-keep-0.5.0-SNAPSHOT.jar --server.port=9090 --pantrykeep.
 |----------|----------|---------|
 | `pantrykeep.db-path` | `data/pantry.db` | file SQLite, tương đối với thư mục chạy |
 | `pantrykeep.zone` | `Asia/Ho_Chi_Minh` | tính "hôm nay" cho hạn dùng |
+| `pantrykeep.cors.allowed-origin` | `http://localhost:5173` | origin React được gọi API |
+| `pantrykeep.seed.password` | `Admin@local1` | mật khẩu seed `admin@local` (chỉ tạo khi chưa có tài khoản) |
+| `pantrykeep.google.client-id` | trống (`GOOGLE_CLIENT_ID`) | bật đăng nhập Google khi có giá trị |
+| `pantrykeep.google.client-secret` | trống (`GOOGLE_CLIENT_SECRET`) | secret Google |
 | `server.address` | `127.0.0.1` | chỉ nghe trên máy mình |
-| `server.port` | `8080` | cổng web |
+| `server.port` | `8080` | cổng API |
 
 Tất cả nằm trong `src/main/resources/application.properties`.
 
@@ -89,17 +114,25 @@ Tất cả nằm trong `src/main/resources/application.properties`.
 
 ## 3. Màn hình web
 
-Menu trái: Dashboard · Kho · Hạn dùng · Đi chợ · Báo cáo (giống mockup `docs/vi/mockups/`).
+Chưa đăng nhập: `/login`. Super admin vào `/groups` để tạo chủ hộ / admin shop và khóa chủ. Mỗi hộ / shop chỉ thấy kho và thành viên của nhóm mình. Chủ hộ thấy menu: Dashboard · Kho · Hạn dùng · Đi chợ · Báo cáo · Thành viên · Tài khoản · Hướng dẫn. Thành viên không thấy Báo cáo / Thành viên, không Thêm/Sửa/Xóa món. UI: [http://localhost:5173](http://localhost:5173).
 
-| Màn hình | URL | Làm gì |
-|----------|-----|--------|
+| Màn hình | URL React | Làm gì |
+|----------|-----------|--------|
+| Đăng nhập | `/login` | email + mật khẩu; nút Google báo chưa cấu hình nếu thiếu env |
+| Nhóm | `/groups` | Super admin tạo chủ hộ / admin shop, xem nhóm, khóa / mở khóa chủ |
+| Chờ gán vai | `/pending` | tài khoản cũ PENDING nếu còn trong DB |
 | Dashboard | `/dashboard` (`/` tự chuyển tới) | 3 thẻ: Sắp hết hạn / Đã hết hạn / Cần đi chợ, bảng cảnh báo hạn |
-| Kho | `/items` | danh sách món, lọc theo vị trí và trạng thái hạn |
-| Thêm món | `/items/new` | form tên, nhóm, vị trí, đơn vị, số lượng, ngưỡng, hạn, ghi chú |
-| Điều chỉnh tồn | `/items/{id}/stock` | Tiêu dùng / Nhập thêm / Kiểm kê / Bỏ hết hạn |
-| Hạn dùng | `/expiry` | 2 bảng: sắp hết hạn (3 ngày), đã hết hạn + nút Bỏ hết hạn |
-| Đi chợ | `/shopping` | Cần mua → bấm Đã mua → nhập số thực nhận → Nhập kho |
-| Báo cáo | `/reports?month=12/2026` | hao hụt (bỏ hết hạn) theo tháng |
+| Kho | `/items` | danh sách món, lọc theo tên (LIKE), vị trí và hạn; phân trang; Chủ hộ Sửa / Xóa |
+| Thêm món | `/items/new` | form tên, nhóm, vị trí, đơn vị, số lượng, ngưỡng, hạn, ghi chú (Chủ hộ) |
+| Sửa món | `/items/{id}/edit` | sửa thông tin món, không đổi tồn (Chủ hộ) |
+| Điều chỉnh tồn | `/items/{id}/stock` | Tiêu dùng / Nhập thêm / Kiểm kê / Bỏ hết hạn (Chủ hộ) |
+| Hạn dùng | `/expiry` | 2 bảng: sắp hết hạn (3 ngày), đã hết hạn + nút Bỏ hết hạn (Chủ hộ); lọc tên LIKE và phân trang |
+| Đi chợ | `/shopping` | Thành viên tick Đã mua; Chủ hộ thêm tay + Nhập kho; lọc tên LIKE và phân trang |
+| Báo cáo | `/reports?month=12/2026` | hao hụt (bỏ hết hạn) theo tháng (Chủ hộ); lọc tên LIKE và phân trang |
+| Tài khoản | `/account` | đổi mật khẩu của chính mình (cần mật khẩu hiện tại) |
+| Thành viên | `/members` | thêm / sửa thành viên, gán vai, khóa / mở khóa (Chủ hộ). Lọc theo tên LIKE và phân trang. Chủ hộ đổi được mật khẩu thành viên. Không đổi vai hay email `admin@local` |
+| Hướng dẫn | `/help` | giải thích PantryKeep dùng để làm gì, ví dụ dùng trong nhà, link tới từng màn |
+| API dashboard | `http://localhost:8080/api/v1/dashboard` | JSON thẻ + cảnh báo; cần cookie phiên |
 | Health | `/actuator/health` | `UP` khi app chạy |
 
 ### 3.1 Thêm món
@@ -137,7 +170,7 @@ Kho → **Điều chỉnh** ở dòng món → chọn loại:
 | Loại | Ô Số lượng | Kết quả |
 |------|------------|---------|
 | Tiêu dùng | số dùng | tồn giảm, ghi `CONSUME` |
-| Nhập thêm | số nhận | tồn tăng, ghi `IN` |
+| Nhập thêm | số nhận + hạn mới nếu món đang hết hạn | tồn tăng, ghi `IN`, cập nhật hạn nếu nhập |
 | Kiểm kê | **tồn thực tế** | tồn = số nhập, ghi `ADJUST` chênh lệch |
 | Bỏ hết hạn | để trống | chỉ món Đã hết hạn, **phải tích ô xác nhận**, tồn về 0, ghi `DISCARD` |
 
@@ -155,8 +188,9 @@ Trang **Hạn dùng** có nút đỏ **Bỏ hết hạn** cạnh món đã hết
 
 ### 3.3 Đi chợ
 
-- **Cần mua**: món tồn ≤ ngưỡng, kèm số đề xuất. Bấm **Đã mua** — tồn **chưa** đổi.
-- **Đã mua, chờ nhập kho**: ô số lượng điền sẵn số đề xuất, sửa thành số thực nhận → **Nhập kho**. Tồn tăng, ghi `IN`, dòng đóng.
+- **Cần mua**: món tồn ≤ ngưỡng, kèm số đề xuất. Bấm **Đã mua** — tồn **chưa** đổi. Chủ hộ và Thành viên đều tick được.
+- **Thêm tay** (Chủ hộ): tên + số đề xuất + đơn vị → tạo món tồn 0, ngưỡng = số đề xuất, nhóm `KHAC`, vị trí `KHO`.
+- **Đã mua, chờ nhập kho**: Chủ hộ nhập số thực nhận và hạn dùng mới (bắt buộc nếu món đang hết hạn) → **Nhập kho**. Tồn tăng, hạn đổi theo hàng mới, ghi `IN`, dòng đóng. Thành viên thấy `Chờ Chủ hộ nhập kho`.
 - **Bỏ tick**: dòng quay lại Cần mua.
 - Nhập kho để trống: `Số lượng thực nhận không được để trống.`
 
@@ -167,20 +201,28 @@ Mặc định tháng hiện tại. Gõ `11/2026` → **Xem**. Chỉ tính lần 
 - Không có: `Tháng MM/YYYY không có món bỏ vì hết hạn.`
 - Gõ sai (`13/2026`): banner vàng `Tháng không hợp lệ. Đang xem tháng hiện tại.`
 
-### 3.5 Flow demo Phase 5
+### 3.5 Flow demo Phase 6
 
-1. Thêm 3 món mẫu ở 3.1, nhưng cho Sữa tươi hạn **hôm qua**.
-2. Dashboard: thẻ Đã hết hạn = 1, bảng cảnh báo có Sữa tươi.
-3. Kho → Sữa tươi → Điều chỉnh → Tiêu dùng `1`. Tồn `1 hộp`.
-4. Đi chợ: Sữa tươi ở Cần mua → Đã mua → nhập `2` → Nhập kho. Tồn `3 hộp`.
+1. Mở `/login`, đăng nhập `admin@local` / `Admin@local1`.
+2. Thêm 3 món mẫu ở 3.1, nhưng cho Sữa tươi hạn **hôm qua**.
+3. Dashboard: thẻ Đã hết hạn = 1, bảng cảnh báo có Sữa tươi.
+4. Kho → Sữa tươi → Điều chỉnh → Tiêu dùng `1`. Tồn `1 hộp`.
 5. Hạn dùng → **Bỏ hết hạn** → tích xác nhận → Lưu. Tồn `0`.
-6. Báo cáo: `Sữa tươi · 1 · 3 hộp`.
-7. `Ctrl+C`, `mvn spring-boot:run` lại: mọi thứ vẫn còn.
+6. Đi chợ: Sữa tươi ở Cần mua → Đã mua → nhập `2` và hạn mới (ví dụ 10 ngày tới) → Nhập kho. Tồn `2 hộp`, hạn mới, badge Còn hạn.
+7. Báo cáo: `Sữa tươi · 1 · 1 hộp`.
+8. Kho → Sửa tên/ghi chú một món; xóa món thử.
+9. Đăng ký tài khoản mới → login → trang chờ gán vai. Chủ hộ vào Thành viên, gán **Thành viên hộ**. Người đó vào lại kho, tick đi chợ được, không thêm món được.
+10. `Ctrl+C`, `mvn spring-boot:run` lại: kho và tài khoản vẫn còn. Đăng nhập lại qua form.
 
-### 3.6 Trang lỗi
+### 3.6 Lỗi
 
-- URL sai, món không tồn tại → trang **Không tìm thấy** (404).
-- Lỗi đọc/ghi SQLite → trang **Có lỗi xảy ra** với câu tiếng Việt; stack trace chỉ nằm trong log terminal, không hiện ra trình duyệt.
+- Chưa đăng nhập gọi API kho: `401` `{ "code": "UNAUTHENTICATED", ... }`.
+- Sai mật khẩu: `401` `AUTH_FAILED`, câu `Email hoặc mật khẩu không đúng.`
+- PENDING / Thành viên gọi API Chủ hộ: `403` `FORBIDDEN`.
+- POST/PUT/PATCH/DELETE thiếu CSRF: `403` `CSRF`.
+- Món không tồn tại: API trả `404` JSON `{ "code": "NOT_FOUND", ... }`; React hiện banner đỏ.
+- Mất kết nối API: React hiện `Không kết nối được máy chủ. Kiểm tra API cổng 8080.`
+- Lỗi đọc/ghi SQLite: API `500` `STORAGE`; stack trace chỉ nằm trong log terminal.
 
 ---
 
@@ -224,13 +266,13 @@ cd ~/Documents/twinstack-lab/java
 rm -rf data
 ```
 
-Lần bật sau tạo lại `data/pantry.db` trống.
+Lần bật sau tạo lại `data/pantry.db` trống và seed lại `admin@local`.
 
 ---
 
 ## 6. Mock UI (HTML tĩnh)
 
-`docs/vi/mockups/*.html` là bản vẽ giao diện, **không** đọc `data/pantry.db`. Web Phase 5 dựng theo các mockup này.
+`docs/vi/mockups/*.html` và `docs/vi/mockups/shop/*.html` là bản vẽ giao diện, **không** đọc `data/pantry.db`. Web Phase 5 dựng theo mockup hộ; UI shop theo mockup shop.
 
 ```bash
 open ~/Documents/twinstack-lab/java/docs/vi/mockups/index.html
@@ -244,15 +286,34 @@ open ~/Documents/twinstack-lab/java/docs/vi/mockups/index.html
 # kiểm tra
 java -version && mvn -version          # phải là 25
 
-# web
+# API
 cd ~/Documents/twinstack-lab/java
 mvn spring-boot:run                    # http://localhost:8080 , tắt: Ctrl+C
 
+# React (terminal khác)
+cd ~/Documents/twinstack-lab/java/web
+pnpm install && pnpm dev               # http://localhost:5173 , tắt: Ctrl+C
+
 # console
+cd ~/Documents/twinstack-lab/java
 mvn -q compile exec:java               # 0 để tắt
+
+# Super admin: xem nhóm / tạo chủ
+mvn -q compile exec:java -Dexec.mainClass=com.twinstack.pantrykeep.SuperAdminApp \
+  -Dexec.args="list --super-email super@local --super-password Super@local1"
+mvn -q compile exec:java -Dexec.mainClass=com.twinstack.pantrykeep.SuperAdminApp \
+  -Dexec.args="create-household --super-password Super@local1 --group-name 'Hộ Lan' --owner-name Lan --email lan@local --password MatKhau12"
+mvn -q compile exec:java -Dexec.mainClass=com.twinstack.pantrykeep.SuperAdminApp \
+  -Dexec.args="create-shop --super-password Super@local1 --group-name 'Shop Minh' --owner-name Minh --email minh.shop@local --password MatKhau12"
+# không truyền lệnh thì vào menu tương tác
+
+# Seed dữ liệu demo cho từng menu Chủ hộ / Admin shop (idempotent, không xóa kho cũ)
+# Thành viên demo: member@local / Member@local1 ; shop.member@local / ShopMember@local1
+mvn -q compile exec:java -Dexec.mainClass=com.twinstack.pantrykeep.DemoSeedApp
 
 # test
 mvn test
+cd web && pnpm build
 
 # jar
 mvn -q package -DskipTests && java -jar target/pantry-keep-0.5.0-SNAPSHOT.jar
@@ -273,7 +334,7 @@ mvn test
 Kỳ vọng cuối output:
 
 ```text
-Tests run: 58, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 69, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -283,15 +344,17 @@ BUILD SUCCESS
 | `ExpiryCalculatorTest` (7) | hết hạn, sắp hết hạn (hôm nay đến +3), còn hạn, tồn 0 không cảnh báo |
 | `StockMovementTest` (4) | biến động 0 bị chặn, lý do quá 200 |
 | `ShoppingItemTest` (3) | dòng mới OPEN, tick rồi bỏ tick |
-| `ItemStoreTest` (18) | tiêu dùng, vượt tồn, nhập, kiểm kê, bỏ hết hạn, đi chợ, báo cáo, mở lại DB |
-| `WebFlowTest` (14) | **Phase 5**: bật cả app Spring, gửi request giả (MockMvc) vào từng màn hình |
+| `ItemStoreTest` (19) | tiêu dùng, vượt tồn, nhập, kiểm kê, bỏ hết hạn, đi chợ (hạn mới sau bỏ), báo cáo, mở lại DB |
+| `UserTest` (3) | email thường, mật khẩu ngắn, đăng ký bắt đầu PENDING |
+| `ApiFlowTest` (17) | JSON `/api/v1` với mock Chủ hộ + CSRF: tạo/sửa/xóa món, lọc, tồn, bỏ hết hạn, đi chợ (hạn mới), báo cáo, 404 HTML cũ, CORS |
+| `ApiAuthTest` (6) | 401 khi chưa login, login seed, sai mật khẩu, PENDING 403, Thành viên không tạo món, POST thiếu CSRF |
 
-`WebFlowTest` dùng `@SpringBootTest` + `@AutoConfigureMockMvc`: Spring khởi động thật (controller, Thymeleaf, `ItemStore`) nhưng **không mở cổng 8080**; MockMvc gọi thẳng vào DispatcherServlet. File DB trỏ sang thư mục tạm qua `@DynamicPropertySource`, **không** đụng `data/pantry.db`.
+`ApiFlowTest` / `ApiAuthTest` dùng `@SpringBootTest` + `@AutoConfigureMockMvc`: Spring khởi động thật nhưng **không mở cổng 8080**; MockMvc gọi thẳng vào DispatcherServlet. File DB trỏ sang thư mục tạm qua `@DynamicPropertySource`, **không** đụng `data/pantry.db`.
 
 Chạy một file / một test:
 
 ```bash
-mvn test -Dtest=WebFlowTest
+mvn test -Dtest=ApiFlowTest
 mvn test -Dtest=ItemStoreTest#consumeOverStockIsRejectedAndNothingChanges
 ```
 

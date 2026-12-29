@@ -1,5 +1,6 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
 import com.twinstack.pantrykeep.persistence.PantryDatabase;
 
 import java.math.BigDecimal;
@@ -34,55 +35,163 @@ public final class ItemStore implements AutoCloseable {
         return new ItemStore(PantryDatabase.open(dbFile));
     }
 
+    public synchronized void backfillMissingGroups(String householdGroupId, String shopGroupId) {
+        database.backfillMissingGroup(Catalog.HOUSEHOLD, householdGroupId);
+        database.backfillMissingGroup(Catalog.SHOP, shopGroupId);
+    }
+
     public synchronized List<Item> allNewestFirst() {
-        return database.findAllNewestFirst();
+        Catalog catalog = ActorContext.catalog();
+        return database.findAllNewestFirst().stream()
+                .filter(item -> item.getCatalog() == catalog)
+                .filter(this::inCurrentGroup)
+                .toList();
     }
 
     public synchronized Item requireItem(String itemId) {
-        return database.findItemById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy món."));
+        Item item = database.findItemById(itemId)
+                .orElseThrow(() -> new IllegalArgumentException(Messages.get("error.item.notFound")));
+        if (item.isDeleted() || item.getCatalog() != ActorContext.catalog() || !inCurrentGroup(item)) {
+            throw new IllegalArgumentException(Messages.get("error.item.notFound"));
+        }
+        return item;
     }
 
     public synchronized void add(Item item) {
+        Item catalogued = item.getCatalog() == ActorContext.catalog()
+                ? item
+                : item.withCatalog(ActorContext.catalog());
+        Item stored = catalogued.getGroupId() == null
+                ? catalogued.withGroupId(ActorContext.groupId())
+                : catalogued;
         boolean duplicate = allNewestFirst().stream()
-                .anyMatch(existing -> existing.sameNameAndLocation(item.getName(), item.getLocation()));
+                .anyMatch(existing -> existing.sameNameAndLocation(stored.getName(), stored.getLocation()));
         if (duplicate) {
-            throw new IllegalArgumentException("Tên món đã tồn tại ở vị trí này.");
+            throw new IllegalArgumentException(Messages.get("error.item.duplicate"));
         }
         database.inTransaction(() -> {
-            database.insertItem(item);
-            if (item.getQuantity().signum() > 0) {
-                database.insertMovement(new StockMovement(item, MovementType.IN, item.getQuantity(), "Thêm món"));
+            database.insertItem(stored);
+            if (stored.getQuantity().signum() > 0) {
+                database.insertMovement(new StockMovement(
+                        stored, MovementType.IN, stored.getQuantity(), Messages.get("movement.reason.add")));
             }
-            syncShopping(item);
+            syncShopping(stored);
         });
     }
 
+    public synchronized Item update(String itemId, Item changes) {
+        Item current = requireItem(itemId);
+        boolean duplicate = allNewestFirst().stream()
+                .filter(existing -> !existing.getId().equals(itemId))
+                .anyMatch(existing -> existing.sameNameAndLocation(changes.getName(), changes.getLocation()));
+        if (duplicate) {
+            throw new IllegalArgumentException(Messages.get("error.item.duplicate"));
+        }
+        int cost = current.getCatalog() == Catalog.SHOP ? changes.getCostPrice() : 0;
+        int sell = current.getCatalog() == Catalog.SHOP ? changes.getSellPrice() : 0;
+        Item updated = current.withDetails(
+                changes.getName(),
+                changes.getCategory(),
+                changes.getLocation(),
+                changes.getUnit(),
+                changes.getReorderThreshold(),
+                changes.getExpiryDate(),
+                changes.getNote(),
+                cost,
+                sell);
+        database.inTransaction(() -> {
+            database.updateItem(updated);
+            syncShopping(updated);
+        });
+        return updated;
+    }
+
+    public synchronized void delete(String itemId) {
+        Item item = requireItem(itemId);
+        database.inTransaction(() -> {
+            database.deleteShoppingByItemId(itemId);
+            if (item.getCatalog() == Catalog.SHOP) {
+                database.updateItem(item.withDeleted(true));
+            } else {
+                database.deleteItem(itemId);
+            }
+        });
+    }
+
+    public synchronized ShoppingItem addManualShopping(
+            String name,
+            ItemCategory category,
+            ItemLocation location,
+            ItemUnit unit,
+            BigDecimal suggestedQty) {
+        requirePositive(suggestedQty, Messages.get("error.shopping.suggested.positive"));
+        Item item = ActorContext.catalog() == Catalog.SHOP
+                ? Item.shop(name, category, location, unit, BigDecimal.ZERO, suggestedQty, null, null, 0, 0)
+                : new Item(name, category, location, unit, BigDecimal.ZERO, suggestedQty, null, null);
+        add(item);
+        return shoppingList().stream()
+                .filter(line -> line.getItemId().equals(item.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(Messages.get("error.shopping.notFound")));
+    }
+
     public synchronized Item consume(String itemId, BigDecimal amount, String reason) {
-        requirePositive(amount, "Số lượng phải lớn hơn 0.");
+        requirePositive(amount, Messages.get("error.stock.amount.positive"));
         Item item = requireItem(itemId);
         if (amount.compareTo(item.getQuantity()) > 0) {
-            throw new IllegalArgumentException(
-                    "Số lượng tiêu dùng vượt tồn hiện tại (còn "
-                            + item.getQuantity().toPlainString() + " " + item.getUnit().label() + ").");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.stock.consume.exceeds",
+                    item.getQuantity().toPlainString(),
+                    item.getUnit().label()));
         }
         return applyChange(item, item.getQuantity().subtract(amount), MovementType.CONSUME, amount.negate(), reason);
     }
 
-    public synchronized Item receive(String itemId, BigDecimal amount, String reason) {
-        requirePositive(amount, "Số lượng nhập phải lớn hơn 0.");
+    public synchronized Item sell(String itemId, BigDecimal amount) {
+        requirePositive(amount, Messages.get("error.stock.amount.positive"));
         Item item = requireItem(itemId);
-        return applyChange(item, item.getQuantity().add(amount), MovementType.IN, amount, reason);
+        if (item.getCatalog() != Catalog.SHOP) {
+            throw new IllegalArgumentException(Messages.get("error.item.notFound"));
+        }
+        if (amount.compareTo(item.getQuantity()) > 0) {
+            throw new IllegalArgumentException(Messages.get(
+                    "error.stock.sell.exceeds",
+                    item.getQuantity().toPlainString(),
+                    item.getUnit().label()));
+        }
+        return applyChange(item, item.getQuantity().subtract(amount), MovementType.SELL, amount.negate(), null);
+    }
+
+    public synchronized Item receive(String itemId, BigDecimal amount, String reason) {
+        return receive(itemId, amount, reason, null, LocalDate.now(ZONE));
+    }
+
+    public synchronized Item receive(
+            String itemId,
+            BigDecimal amount,
+            String reason,
+            LocalDate newExpiry,
+            LocalDate today) {
+        requirePositive(amount, Messages.get("error.stock.receive.positive"));
+        Item item = requireItem(itemId);
+        LocalDate expiry = resolveRestockExpiry(item, newExpiry, today);
+        Item updated = item.withStock(item.getQuantity().add(amount), expiry);
+        database.inTransaction(() -> {
+            database.updateStock(item.getId(), updated.getQuantity(), updated.getExpiryDate());
+            database.insertMovement(new StockMovement(updated, MovementType.IN, amount, reason));
+            syncShopping(updated);
+        });
+        return updated;
     }
 
     public synchronized Item adjustTo(String itemId, BigDecimal counted, String reason) {
         if (counted == null || counted.signum() < 0) {
-            throw new IllegalArgumentException("Tồn kiểm kê phải lớn hơn hoặc bằng 0.");
+            throw new IllegalArgumentException(Messages.get("error.stock.adjust.negative"));
         }
         Item item = requireItem(itemId);
         BigDecimal delta = counted.subtract(item.getQuantity());
         if (delta.signum() == 0) {
-            throw new IllegalArgumentException("Tồn kiểm kê trùng tồn hiện tại.");
+            throw new IllegalArgumentException(Messages.get("error.stock.adjust.same"));
         }
         return applyChange(item, counted, MovementType.ADJUST, delta, reason);
     }
@@ -90,36 +199,58 @@ public final class ItemStore implements AutoCloseable {
     public synchronized Item discardExpired(String itemId, LocalDate today, String reason) {
         Item item = requireItem(itemId);
         if (ExpiryCalculator.status(item, today) != ExpiryStatus.EXPIRED) {
-            throw new IllegalArgumentException("Chỉ bỏ món đã hết hạn.");
+            throw new IllegalArgumentException(Messages.get("error.stock.discard.notExpired"));
         }
         if (item.getQuantity().signum() <= 0) {
-            throw new IllegalArgumentException("Món này không còn tồn để bỏ.");
+            throw new IllegalArgumentException(Messages.get("error.stock.discard.empty"));
         }
         return applyChange(
                 item,
                 BigDecimal.ZERO,
                 MovementType.DISCARD,
                 item.getQuantity().negate(),
-                reason == null || reason.isBlank() ? "Bỏ hết hạn" : reason);
+                reason == null || reason.isBlank() ? Messages.get("movement.reason.discard") : reason);
+    }
+
+    public synchronized Item waste(String itemId, BigDecimal amount, String reason) {
+        requirePositive(amount, Messages.get("error.stock.amount.positive"));
+        Item item = requireItem(itemId);
+        if (item.getCatalog() != Catalog.SHOP) {
+            throw new IllegalArgumentException(Messages.get("error.item.notFound"));
+        }
+        if (amount.compareTo(item.getQuantity()) > 0) {
+            throw new IllegalArgumentException(Messages.get(
+                    "error.stock.waste.exceeds",
+                    item.getQuantity().toPlainString(),
+                    item.getUnit().label()));
+        }
+        return applyChange(
+                item,
+                item.getQuantity().subtract(amount),
+                MovementType.DISCARD,
+                amount.negate(),
+                reason);
     }
 
     public synchronized List<ShoppingItem> shoppingList() {
+        Map<String, Item> visible = itemsById();
         database.inTransaction(() -> {
             for (Item item : allNewestFirst()) {
                 syncShopping(item);
             }
         });
-        return database.findAllShopping();
+        return database.findAllShopping().stream()
+                .filter(line -> visible.containsKey(line.getItemId()))
+                .toList();
     }
 
     public synchronized void markPurchased(String shoppingId, boolean purchased) {
-        ShoppingItem line = database.findShoppingById(shoppingId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy dòng đi chợ."));
+        ShoppingItem line = requireShopping(shoppingId);
         if (purchased) {
             if (line.getStatus() == ShoppingStatus.PURCHASED) {
                 return;
             }
-            database.updateShopping(line.markPurchased(Instant.now(), StockMovement.CONSOLE_ACTOR));
+            database.updateShopping(line.markPurchased(Instant.now(), ActorContext.current()));
             return;
         }
         if (line.getStatus() == ShoppingStatus.OPEN) {
@@ -129,18 +260,26 @@ public final class ItemStore implements AutoCloseable {
     }
 
     public synchronized Item receivePurchased(String shoppingId, BigDecimal receivedQty) {
-        requirePositive(receivedQty, "Số lượng nhập phải lớn hơn 0.");
-        ShoppingItem line = database.findShoppingById(shoppingId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy dòng đi chợ."));
+        return receivePurchased(shoppingId, receivedQty, null, LocalDate.now(ZONE));
+    }
+
+    public synchronized Item receivePurchased(
+            String shoppingId,
+            BigDecimal receivedQty,
+            LocalDate newExpiry,
+            LocalDate today) {
+        requirePositive(receivedQty, Messages.get("error.stock.receive.positive"));
+        ShoppingItem line = requireShopping(shoppingId);
         if (line.getStatus() != ShoppingStatus.PURCHASED) {
-            throw new IllegalArgumentException("Chỉ nhập kho dòng đã tick Đã mua.");
+            throw new IllegalArgumentException(Messages.get("error.shopping.receive.notPurchased"));
         }
         Item item = requireItem(line.getItemId());
-        Item updated = item.withQuantity(item.getQuantity().add(receivedQty));
+        LocalDate expiry = resolveRestockExpiry(item, newExpiry, today);
+        Item updated = item.withStock(item.getQuantity().add(receivedQty), expiry);
         database.inTransaction(() -> {
-            database.updateQuantity(item.getId(), updated.getQuantity());
+            database.updateStock(item.getId(), updated.getQuantity(), updated.getExpiryDate());
             database.insertMovement(new StockMovement(
-                    updated, MovementType.IN, receivedQty, "Nhập kho sau đi chợ"));
+                    updated, MovementType.IN, receivedQty, Messages.get("movement.reason.receiveShopping")));
             database.deleteShoppingById(shoppingId);
             syncShopping(updated);
         });
@@ -150,6 +289,9 @@ public final class ItemStore implements AutoCloseable {
     public synchronized List<WasteLine> wasteReport(YearMonth month) {
         Map<String, WasteLine> grouped = new LinkedHashMap<>();
         for (StockMovement movement : database.findMovementsByType(MovementType.DISCARD)) {
+            if (movement.getCatalog() != Catalog.HOUSEHOLD || !movementInCurrentGroup(movement)) {
+                continue;
+            }
             YearMonth movementMonth = YearMonth.from(movement.getCreatedAt().atZone(ZONE));
             if (!movementMonth.equals(month)) {
                 continue;
@@ -173,6 +315,79 @@ public final class ItemStore implements AutoCloseable {
         return new ArrayList<>(grouped.values());
     }
 
+    public synchronized List<ShopMonthLine> shopMonthReport(YearMonth month) {
+        Instant monthEnd = month.atEndOfMonth().atTime(23, 59, 59, 999_000_000).atZone(ZONE).toInstant();
+        YearMonth currentMonth = YearMonth.now(ZONE);
+        Map<String, List<StockMovement>> byItem = new LinkedHashMap<>();
+        for (StockMovement movement : database.findAllMovements()) {
+            if (movement.getCatalog() != Catalog.SHOP || !movementInCurrentGroup(movement)) {
+                continue;
+            }
+            byItem.computeIfAbsent(movement.getItemId(), key -> new ArrayList<>()).add(movement);
+        }
+        List<ShopMonthLine> lines = new ArrayList<>();
+        for (Item item : database.findAllIncludingDeleted()) {
+            if (item.getCatalog() != Catalog.SHOP || !inCurrentGroup(item)) {
+                continue;
+            }
+            List<StockMovement> movements = byItem.getOrDefault(item.getId(), List.of());
+            boolean activity = movements.stream().anyMatch(movement -> inMonth(movement, month)
+                    && (movement.getType() == MovementType.CONSUME
+                    || movement.getType() == MovementType.SELL
+                    || movement.getType() == MovementType.DISCARD));
+            if (item.isDeleted() && !activity) {
+                continue;
+            }
+            BigDecimal sold = BigDecimal.ZERO;
+            BigDecimal consumed = BigDecimal.ZERO;
+            BigDecimal wasted = BigDecimal.ZERO;
+            long revenue = 0;
+            long cogs = 0;
+            BigDecimal closingFromMoves = BigDecimal.ZERO;
+            for (StockMovement movement : movements) {
+                Instant at = movement.getCreatedAt();
+                if (!at.isAfter(monthEnd)) {
+                    closingFromMoves = closingFromMoves.add(movement.getQuantityDelta());
+                }
+                if (!inMonth(movement, month)) {
+                    continue;
+                }
+                BigDecimal qty = movement.getQuantityDelta().abs();
+                if (movement.getType() == MovementType.SELL) {
+                    sold = sold.add(qty);
+                    int sell = movement.getUnitSellPrice() == null ? 0 : movement.getUnitSellPrice();
+                    int cost = movement.getUnitCostPrice() == null ? 0 : movement.getUnitCostPrice();
+                    revenue += qty.multiply(BigDecimal.valueOf(sell)).longValue();
+                    cogs += qty.multiply(BigDecimal.valueOf(cost)).longValue();
+                } else if (movement.getType() == MovementType.CONSUME) {
+                    consumed = consumed.add(qty);
+                } else if (movement.getType() == MovementType.DISCARD) {
+                    wasted = wasted.add(qty);
+                }
+            }
+            BigDecimal closing;
+            if (item.isDeleted()) {
+                closing = BigDecimal.ZERO;
+            } else if (month.equals(currentMonth)) {
+                closing = item.getQuantity();
+            } else {
+                closing = closingFromMoves.max(BigDecimal.ZERO);
+            }
+            lines.add(new ShopMonthLine(
+                    item.getId(),
+                    item.getName(),
+                    item.getUnit(),
+                    item.isDeleted(),
+                    closing,
+                    sold,
+                    consumed,
+                    wasted,
+                    revenue,
+                    cogs));
+        }
+        return lines;
+    }
+
     public synchronized List<Item> soon(LocalDate today) {
         return alerts(today, ExpiryStatus.SOON);
     }
@@ -184,6 +399,21 @@ public final class ItemStore implements AutoCloseable {
     @Override
     public synchronized void close() {
         database.close();
+    }
+
+    private ShoppingItem requireShopping(String shoppingId) {
+        ShoppingItem line = database.findShoppingById(shoppingId)
+                .orElseThrow(() -> new IllegalArgumentException(Messages.get("error.shopping.notFound")));
+        requireItem(line.getItemId());
+        return line;
+    }
+
+    private Map<String, Item> itemsById() {
+        Map<String, Item> items = new LinkedHashMap<>();
+        for (Item item : allNewestFirst()) {
+            items.put(item.getId(), item);
+        }
+        return items;
     }
 
     private Item applyChange(
@@ -219,9 +449,32 @@ public final class ItemStore implements AutoCloseable {
                 .toList();
     }
 
+    private static boolean inMonth(StockMovement movement, YearMonth month) {
+        return YearMonth.from(movement.getCreatedAt().atZone(ZONE)).equals(month);
+    }
+
+    private static LocalDate resolveRestockExpiry(Item item, LocalDate newExpiry, LocalDate today) {
+        boolean expired = ExpiryCalculator.status(item, today) == ExpiryStatus.EXPIRED;
+        if (expired && newExpiry == null) {
+            throw new IllegalArgumentException(Messages.get("error.stock.expiry.required"));
+        }
+        if (newExpiry != null && newExpiry.isBefore(today)) {
+            throw new IllegalArgumentException(Messages.get("error.stock.expiry.past"));
+        }
+        return newExpiry != null ? newExpiry : item.getExpiryDate();
+    }
+
     private static void requirePositive(BigDecimal amount, String message) {
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException(message);
         }
+    }
+
+    private boolean inCurrentGroup(Item item) {
+        return TenantGroups.itemInCurrentGroup(item.getGroupId(), item.getCatalog());
+    }
+
+    private boolean movementInCurrentGroup(StockMovement movement) {
+        return TenantGroups.itemInCurrentGroup(movement.getGroupId(), movement.getCatalog());
     }
 }

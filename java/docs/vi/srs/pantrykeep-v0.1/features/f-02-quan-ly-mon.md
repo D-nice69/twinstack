@@ -7,14 +7,14 @@
 **Priority:** High
 
 **Brief Description:**
-Chủ hộ thêm, sửa, xóa món trong kho của hộ. Thành viên xem và lọc danh sách. Mỗi món có đơn vị, vị trí, tồn, ngưỡng đi chợ, hạn dùng tùy chọn.
+Chủ hộ thêm, sửa, xóa món kho nhà; UI hộ không đổi. Admin shop làm tương tự trên kho shop và nhập giá vốn / giá bán (trống = 0). Thành viên từng nhóm chỉ xem kho của nhóm mình.
 
 **User Story:**
 **As a** Chủ hộ, **I want to** thêm sữa tươi vào tủ lạnh kèm hạn dùng **so that** cả nhà biết còn bao nhiêu và khi nào hết hạn.
 
 **Feature Scope:**
 **In Scope:**
-- CRUD món phía Chủ hộ
+- CRUD món phía Chủ hộ qua `/api/v1/items`
 - Xem/lọc phía Thành viên
 - Phân trang 50
 
@@ -33,16 +33,16 @@ Chủ hộ thêm, sửa, xóa món trong kho của hộ. Thành viên xem và l�
 
 | Step | Actor/Action | System Response |
 |------|--------------|-----------------|
-| 1 | Chủ hộ mở `/items/new` | Hiện form trống, hạn mặc định để trống |
-| 2 | Chủ hộ lưu Sữa tươi 2 hộp hạn 22/12/2026 | Validate, lưu item, ghi IN +2 |
-| 3 | Hệ thống mở `/items` | Dòng Sữa tươi hiện badge hạn |
+| 1 | Chủ hộ mở `/items/new` | React hiện form trống, hạn mặc định để trống |
+| 2 | Chủ hộ lưu Sữa tươi 2 hộp hạn 22/12/2026 | API validate, lưu item, ghi IN +2 |
+| 3 | React mở `/items` | Dòng Sữa tươi hiện badge hạn |
 
 **Error Handling:**
 
 | Step | Actor/Action | System Response | Error Condition |
 |------|--------------|-----------------|------------------|
 | 1 | Để trống tên | `Tên món không được để trống.` | name blank |
-| 2 | Thành viên POST form | HTTP 403 | sai quyền |
+| 2 | Thành viên POST API | HTTP 403 | sai quyền |
 
 ---
 
@@ -54,19 +54,21 @@ Chủ hộ thêm, sửa, xóa món trong kho của hộ. Thành viên xem và l�
 | FR-02-02 | Thành viên xem kho chỉ đọc | High | Draft |
 | FR-02-03 | Lọc theo vị trí và trạng thái hạn | High | Draft |
 | FR-02-04 | Chủ hộ sửa và xóa món sau xác nhận | High | Draft |
+| FR-02-05 | Admin shop lưu món kèm costPrice và sellPrice; trống = 0; giá âm bị từ chối | High | Draft |
+| FR-02-06 | GET /items chỉ trả món đúng catalog của vai đang đăng nhập | High | Draft |
 
 **FR-02-01: Tạo món**
 
 **Description:**
-Khi Chủ hộ gửi form thêm món hợp lệ, hệ thống lưu `Item` và nếu `quantity > 0` thì ghi `StockMovement` `IN`.
+Khi Chủ hộ gửi `POST /api/v1/items` hợp lệ, hệ thống lưu `Item` và nếu `quantity > 0` thì ghi `StockMovement` `IN`.
 
 **Acceptance Criteria:**
 - Món hiện trên `/items`
-- Tên trùng trong cùng vị trí bị từ chối
+- Tên trùng trong cùng vị trí bị từ chối (409)
 - Quantity âm bị từ chối
 
 **Error Handling:**
-- Field sai: lỗi dưới field, không lưu
+- Field sai: lỗi dưới field trên React, không lưu
 
 **FR-02-04: Xóa món**
 
@@ -91,6 +93,8 @@ Khi Chủ hộ xác nhận xóa, hệ thống xóa `Item` và dòng đi chợ g�
 | name | string | Yes | 1–80 |
 | quantity | decimal | Yes | ≥ 0 |
 | expiryDate | date | No | ngày hợp lệ |
+| costPrice | int | No | VND ≥ 0; trống = 0; chỉ form shop |
+| sellPrice | int | No | VND ≥ 0; trống = 0; chỉ form shop |
 
 **Output Data:**
 
@@ -109,7 +113,7 @@ Khi Chủ hộ xác nhận xóa, hệ thống xóa `Item` và dòng đi chợ g�
 **Key UI Elements:**
 - Bảng, bộ lọc, nút Thêm món
 
-**UI Reference:** `docs/vi/mockups/items.html`
+**UI Reference:** `docs/vi/mockups/items.html`; shop: `docs/vi/mockups/shop/items.html`, `docs/vi/mockups/shop/item-form.html`
 
 ---
 

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard shop (thành viên) — PantryKeep</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard-member.html">PantryKeep</a>
+      <p class="shop-kicker">Shop · Thành viên</p>
+      <nav>
+        <a class="active" href="dashboard-member.html">Dashboard</a>
+        <a href="items-member.html">Kho</a>
+        <a href="expiry-member.html">Hạn dùng</a>
+        <a href="shopping-member.html">Đi chợ</a>
+        <a href="report.html">Báo cáo</a>
+        <a href="../login.html">Đăng xuất</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Xin chào, Thành viên shop</h1>
+          <p class="muted">Hôm nay 29/12/2026 · Asia/Ho_Chi_Minh</p>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card"><span class="muted">Sắp hết hạn</span><strong>1</strong></div>
+        <div class="card"><span class="muted">Đã hết hạn</span><strong>1</strong></div>
+        <div class="card"><span class="muted">Cần đi chợ</span><strong>2</strong></div>
+      </div>
+      <section class="panel">
+        <h2>Cảnh báo hạn dùng</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Món</th><th>Vị trí</th><th>Tồn</th><th>Hạn</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr><td>Sữa tươi</td><td>Tủ lạnh</td><td>2 hộp</td><td>30/12/2026</td><td><span class="badge badge-soon">Sắp hết hạn</span></td></tr>
+              <tr><td>Rau muống</td><td>Tủ lạnh</td><td>1 bó</td><td>28/12/2026</td><td><span class="badge badge-expired">Đã hết hạn</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Thành viên shop không thấy nút Thêm món, Thành viên, Bán, hay Hao hụt.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

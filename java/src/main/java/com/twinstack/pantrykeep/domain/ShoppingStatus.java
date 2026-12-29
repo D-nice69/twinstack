@@ -1,16 +1,12 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 public enum ShoppingStatus {
-    OPEN("Cần mua"),
-    PURCHASED("Đã mua");
-
-    private final String label;
-
-    ShoppingStatus(String label) {
-        this.label = label;
-    }
+    OPEN,
+    PURCHASED;
 
     public String label() {
-        return label;
+        return Messages.get("shoppingStatus." + name());
     }
 }

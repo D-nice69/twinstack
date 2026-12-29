@@ -7,7 +7,7 @@
 **Priority:** High
 
 **Brief Description:**
-Chủ hộ ghi tiêu dùng, nhập thêm, kiểm kê, bỏ hết hạn. Hệ thống không cho tồn âm và ghi lịch sử từng lần đổi.
+Chủ hộ ghi tiêu dùng, nhập thêm, kiểm kê, bỏ hết hạn trên kho nhà — UI và rule v0.2. Admin shop ghi tiêu dùng, nhập thêm, kiểm kê trên kho shop; hao hụt shop mô tả ở F-10. Hệ thống không cho tồn âm.
 
 **User Story:**
 **As a** Chủ hộ, **I want to** trừ 1 hộp sữa khi pha cafe **so that** tồn kho khớp thực tế.
@@ -19,6 +19,8 @@ Chủ hộ ghi tiêu dùng, nhập thêm, kiểm kê, bỏ hết hạn. Hệ th�
 
 **Out of Scope:**
 - Thành viên tự trừ tồn
+- Bán hàng (F-08)
+- Đổi Bỏ hết hạn của hộ thành hao hụt từng phần
 
 **Related Use Cases:**
 - UC-06: Tiêu dùng và điều chỉnh tồn
@@ -31,9 +33,9 @@ Chủ hộ ghi tiêu dùng, nhập thêm, kiểm kê, bỏ hết hạn. Hệ th�
 
 | Step | Actor/Action | System Response |
 |------|--------------|-----------------|
-| 1 | Chủ hộ mở điều chỉnh Sữa tươi còn 2 hộp | Hiện tồn hiện tại |
-| 2 | Chọn Tiêu dùng, nhập 1, Lưu | quantity = 1, ghi CONSUME -1 |
-| 3 | Hệ thống mở kho | Nếu 1 ≤ ngưỡng, món vào đi chợ |
+| 1 | Chủ hộ mở điều chỉnh Sữa tươi còn 2 hộp | React hiện tồn hiện tại từ API |
+| 2 | Chọn Tiêu dùng, nhập 1, Lưu | API quantity = 1, ghi CONSUME -1 |
+| 3 | React mở kho | Nếu 1 ≤ ngưỡng, món vào đi chợ |
 
 **Error Handling:**
 
@@ -72,7 +74,7 @@ Khi amount > quantity, hệ thống không đổi DB.
 
 **Acceptance Criteria:**
 - Thông báo nêu tồn hiện tại và đơn vị
-- Restart app vẫn thấy tồn cũ
+- Restart API vẫn thấy tồn cũ
 
 **Error Handling:**
 - Giữ form để sửa số
@@ -121,4 +123,4 @@ Khi amount > quantity, hệ thống không đổi DB.
 ---
 
 **Assumptions:**
-- Một người thao tác tại một thời điểm là đủ cho hộ; nếu hai tab cùng trừ, transaction SQLite tuần tự hóa ghi
+- Hai tab cùng trừ: transaction SQLite tuần tự hóa ghi; React tải lại tồn sau mỗi lần lưu

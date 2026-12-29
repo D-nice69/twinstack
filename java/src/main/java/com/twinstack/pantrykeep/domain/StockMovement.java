@@ -1,5 +1,7 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
@@ -17,6 +19,10 @@ public final class StockMovement {
     private final String reason;
     private final Instant createdAt;
     private final String createdBy;
+    private final Catalog catalog;
+    private final Integer unitCostPrice;
+    private final Integer unitSellPrice;
+    private final String groupId;
 
     public StockMovement(
             Item item,
@@ -32,7 +38,11 @@ public final class StockMovement {
                 quantityDelta,
                 reason,
                 Instant.now(),
-                CONSOLE_ACTOR);
+                ActorContext.current(),
+                item.getCatalog(),
+                type == MovementType.SELL ? item.getCostPrice() : null,
+                type == MovementType.SELL ? item.getSellPrice() : null,
+                item.getGroupId());
     }
 
     public static StockMovement restore(
@@ -45,8 +55,46 @@ public final class StockMovement {
             String reason,
             Instant createdAt,
             String createdBy) {
+        return restore(
+                id, itemId, itemName, unit, type, quantityDelta, reason, createdAt, createdBy,
+                Catalog.HOUSEHOLD, null, null, null);
+    }
+
+    public static StockMovement restore(
+            String id,
+            String itemId,
+            String itemName,
+            ItemUnit unit,
+            MovementType type,
+            BigDecimal quantityDelta,
+            String reason,
+            Instant createdAt,
+            String createdBy,
+            Catalog catalog,
+            Integer unitCostPrice,
+            Integer unitSellPrice) {
+        return restore(
+                id, itemId, itemName, unit, type, quantityDelta, reason, createdAt, createdBy,
+                catalog, unitCostPrice, unitSellPrice, null);
+    }
+
+    public static StockMovement restore(
+            String id,
+            String itemId,
+            String itemName,
+            ItemUnit unit,
+            MovementType type,
+            BigDecimal quantityDelta,
+            String reason,
+            Instant createdAt,
+            String createdBy,
+            Catalog catalog,
+            Integer unitCostPrice,
+            Integer unitSellPrice,
+            String groupId) {
         return new StockMovement(
-                id, itemId, itemName, unit, type, quantityDelta, reason, createdAt, createdBy);
+                id, itemId, itemName, unit, type, quantityDelta, reason, createdAt, createdBy,
+                catalog, unitCostPrice, unitSellPrice, groupId);
     }
 
     private StockMovement(
@@ -58,22 +106,30 @@ public final class StockMovement {
             BigDecimal quantityDelta,
             String reason,
             Instant createdAt,
-            String createdBy) {
+            String createdBy,
+            Catalog catalog,
+            Integer unitCostPrice,
+            Integer unitSellPrice,
+            String groupId) {
         this.id = Objects.requireNonNull(id, "id");
         this.itemId = Objects.requireNonNull(itemId, "itemId");
         this.itemName = Objects.requireNonNull(itemName, "itemName");
         this.unit = Objects.requireNonNull(unit, "unit");
         this.type = Objects.requireNonNull(type, "type");
         if (quantityDelta == null || quantityDelta.signum() == 0) {
-            throw new IllegalArgumentException("Biến động tồn phải khác 0.");
+            throw new IllegalArgumentException(Messages.get("error.stock.delta.zero"));
         }
         this.quantityDelta = quantityDelta.stripTrailingZeros();
         if (reason != null && reason.trim().length() > Item.NOTE_MAX) {
-            throw new IllegalArgumentException("Lý do tối đa 200 ký tự.");
+            throw new IllegalArgumentException(Messages.get("error.stock.reason.tooLong"));
         }
         this.reason = reason == null || reason.isBlank() ? null : reason.trim();
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
         this.createdBy = Objects.requireNonNull(createdBy, "createdBy");
+        this.catalog = catalog == null ? Catalog.HOUSEHOLD : catalog;
+        this.unitCostPrice = unitCostPrice;
+        this.unitSellPrice = unitSellPrice;
+        this.groupId = groupId == null || groupId.isBlank() ? null : groupId;
     }
 
     public String getId() {
@@ -110,5 +166,21 @@ public final class StockMovement {
 
     public String getCreatedBy() {
         return createdBy;
+    }
+
+    public Catalog getCatalog() {
+        return catalog;
+    }
+
+    public Integer getUnitCostPrice() {
+        return unitCostPrice;
+    }
+
+    public Integer getUnitSellPrice() {
+        return unitSellPrice;
+    }
+
+    public String getGroupId() {
+        return groupId;
     }
 }

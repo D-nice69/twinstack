@@ -1,5 +1,7 @@
 package com.twinstack.pantrykeep.web;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -8,13 +10,12 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 
 /**
- * Đọc chuỗi từ form HTML thành kiểu domain. Lỗi luôn là IllegalArgumentException
- * với câu tiếng Việt để controller hiện lại trên form.
+ * Đọc chuỗi tháng/ngày thành kiểu domain. API báo cáo dùng {@code monthOrNull}.
  */
-final class FormInput {
-    static final DateTimeFormatter DATE_UI =
+public final class FormInput {
+    public static final DateTimeFormatter DATE_UI =
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
-    static final DateTimeFormatter MONTH_UI =
+    public static final DateTimeFormatter MONTH_UI =
             DateTimeFormatter.ofPattern("MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter DATE_ISO =
             DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
@@ -22,26 +23,26 @@ final class FormInput {
     private FormInput() {
     }
 
-    static BigDecimal decimal(String raw, String field) {
+    public static BigDecimal decimal(String raw, String field) {
         if (raw == null || raw.isBlank()) {
-            throw new IllegalArgumentException(field + " không được để trống.");
+            throw new IllegalArgumentException(Messages.get("error.input.blank", field));
         }
         try {
             return new BigDecimal(raw.trim().replace(',', '.'));
         } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException(field + " phải là số.");
+            throw new IllegalArgumentException(Messages.get("error.input.notNumber", field));
         }
     }
 
-    static <E extends Enum<E>> E choice(Class<E> type, String raw, String field) {
+    public static <E extends Enum<E>> E choice(Class<E> type, String raw, String field) {
         E value = choiceOrNull(type, raw);
         if (value == null) {
-            throw new IllegalArgumentException(field + " không hợp lệ.");
+            throw new IllegalArgumentException(Messages.get("error.input.invalid", field));
         }
         return value;
     }
 
-    static <E extends Enum<E>> E choiceOrNull(Class<E> type, String raw) {
+    public static <E extends Enum<E>> E choiceOrNull(Class<E> type, String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -52,7 +53,7 @@ final class FormInput {
         }
     }
 
-    static LocalDate optionalDate(String raw) {
+    public static LocalDate optionalDate(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -63,11 +64,11 @@ final class FormInput {
             }
             return LocalDate.parse(trimmed, DATE_ISO);
         } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException("Hạn dùng phải là ngày hợp lệ (DD/MM/YYYY).");
+            throw new IllegalArgumentException(Messages.get("error.item.expiry.invalid"));
         }
     }
 
-    static YearMonth monthOrNull(String raw) {
+    public static YearMonth monthOrNull(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -78,7 +79,7 @@ final class FormInput {
         }
     }
 
-    static String trimToNull(String raw) {
+    public static String trimToNull(String raw) {
         return raw == null || raw.isBlank() ? null : raw.trim();
     }
 }

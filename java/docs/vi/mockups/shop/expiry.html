@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hạn dùng shop — PantryKeep</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">PantryKeep</a>
+      <p class="shop-kicker">Shop</p>
+      <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="items.html">Kho</a>
+        <a class="active" href="expiry.html">Hạn dùng</a>
+        <a href="shopping.html">Đi chợ</a>
+        <a href="report.html">Báo cáo</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <h1>Hạn dùng</h1>
+      <section class="panel">
+        <h2>Sắp hết hạn (3 ngày)</h2>
+        <table>
+          <thead><tr><th>Món</th><th>Hạn</th><th>Tồn</th></tr></thead>
+          <tbody>
+            <tr><td>Sữa tươi</td><td>30/12/2026</td><td>2 hộp</td></tr>
+          </tbody>
+        </table>
+        <h2>Đã hết hạn</h2>
+        <table>
+          <thead><tr><th>Món</th><th>Hạn</th><th>Tồn</th><th></th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Rau muống</td><td>28/12/2026</td><td>1 bó</td>
+              <td><a class="btn btn-danger btn-small" href="stock-adjust.html">Hao hụt</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,5 +1,7 @@
 package com.twinstack.pantrykeep.domain;
 
+import com.twinstack.pantrykeep.i18n.Messages;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
@@ -43,7 +45,7 @@ public final class ShoppingItem {
         this.id = Objects.requireNonNull(id, "id");
         this.itemId = Objects.requireNonNull(itemId, "itemId");
         if (suggestedQty == null || suggestedQty.signum() <= 0) {
-            throw new IllegalArgumentException("Số lượng đề xuất phải lớn hơn 0.");
+            throw new IllegalArgumentException(Messages.get("error.shopping.suggested.positive"));
         }
         this.suggestedQty = suggestedQty.stripTrailingZeros();
         this.status = Objects.requireNonNull(status, "status");
