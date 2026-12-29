@@ -5,7 +5,8 @@ import { isManager, useAuth } from "../auth";
 import { Alert } from "../components/Alert";
 import { Badge } from "../components/Badge";
 import { formatDate } from "../format";
-import { label, t } from "../i18n";
+import { t } from "../i18n";
+import { lookupLabel } from "../lookups";
 import type { Dashboard } from "../types";
 
 export function DashboardPage() {
@@ -88,7 +89,7 @@ export function DashboardPage() {
                 {data.alerts.map((item) => (
                   <tr key={item.id}>
                     <td className="item-name">{item.name}</td>
-                    <td>{label("location", item.location)}</td>
+                    <td>{lookupLabel("location", item.location)}</td>
                     <td>{formatDate(item.expiryDate)}</td>
                     <td>
                       <Badge status={item.expiryStatus} />

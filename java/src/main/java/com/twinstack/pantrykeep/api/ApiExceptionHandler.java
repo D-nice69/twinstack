@@ -19,13 +19,17 @@ public class ApiExceptionHandler {
         if (Messages.matches("error.item.notFound", message)
                 || Messages.matches("error.shopping.notFound", message)
                 || Messages.matches("error.user.notFound", message)
-                || Messages.matches("error.group.notFound", message)) {
+                || Messages.matches("error.group.notFound", message)
+                || Messages.matches("error.lookup.notFound", message)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiError.of("NOT_FOUND", message));
         }
         if (Messages.matches("error.auth.forbidden", message)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiError.of("FORBIDDEN", message));
         }
-        if (Messages.matches("error.item.duplicate", message) || Messages.matches("error.user.email.duplicate", message)) {
+        if (Messages.matches("error.item.duplicate", message)
+                || Messages.matches("error.user.email.duplicate", message)
+                || Messages.matches("error.lookup.inUse", message)
+                || Messages.matches("error.lookup.label.duplicate", message)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.of("CONFLICT", message));
         }
         return ResponseEntity.badRequest().body(ApiError.of("VALIDATION", message));

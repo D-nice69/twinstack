@@ -35,6 +35,10 @@ public final class Messages {
         return get(key).equals(message);
     }
 
+    public static boolean has(String key) {
+        return BUNDLE.containsKey(key);
+    }
+
     private static Properties load() {
         Properties properties = new Properties();
         try (InputStream in = Messages.class.getClassLoader().getResourceAsStream("messages.properties")) {

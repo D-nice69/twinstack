@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 public record ShopMonthLine(
         String itemId,
         String itemName,
-        ItemUnit unit,
+        String unit,
         boolean deleted,
         BigDecimal closingQty,
         BigDecimal soldQty,

@@ -25,9 +25,9 @@ public record ItemResponse(
         return new ItemResponse(
                 item.getId(),
                 item.getName(),
-                item.getCategory().name(),
-                item.getLocation().name(),
-                item.getUnit().name(),
+                item.getCategory(),
+                item.getLocation(),
+                item.getUnit(),
                 item.getQuantity(),
                 item.getReorderThreshold(),
                 item.getExpiryDate(),

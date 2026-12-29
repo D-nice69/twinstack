@@ -5,12 +5,13 @@ import com.twinstack.pantrykeep.domain.Catalog;
 import com.twinstack.pantrykeep.domain.ExpiryCalculator;
 import com.twinstack.pantrykeep.domain.ExpiryStatus;
 import com.twinstack.pantrykeep.domain.Item;
-import com.twinstack.pantrykeep.domain.ItemCategory;
-import com.twinstack.pantrykeep.domain.ItemLocation;
 import com.twinstack.pantrykeep.domain.ItemStore;
-import com.twinstack.pantrykeep.domain.ItemUnit;
+import com.twinstack.pantrykeep.domain.LookupKind;
+import com.twinstack.pantrykeep.domain.LookupValue;
 import com.twinstack.pantrykeep.domain.MovementType;
+import com.twinstack.pantrykeep.domain.ShopInvestedLine;
 import com.twinstack.pantrykeep.domain.ShopMonthLine;
+import com.twinstack.pantrykeep.domain.ShopOverview;
 import com.twinstack.pantrykeep.domain.ShoppingItem;
 import com.twinstack.pantrykeep.domain.ShoppingStatus;
 import com.twinstack.pantrykeep.domain.WasteLine;
@@ -69,12 +70,15 @@ public class PantryApiController {
             @RequestParam(name = "name", required = false) String name,
             @RequestParam(name = "page", defaultValue = "1") int page,
             @RequestParam(name = "size", defaultValue = "50") int size) {
-        ItemLocation wantedLocation = parseEnum(ItemLocation.class, location, Messages.get("field.location"));
+        String wantedLocation = blankToNull(location);
+        if (wantedLocation != null) {
+            store.requireLookup(LookupKind.LOCATION, wantedLocation);
+        }
         ExpiryStatus wantedStatus = parseEnum(ExpiryStatus.class, expiry, Messages.get("field.expiryStatus"));
         LocalDate today = today();
 
         List<ItemResponse> filtered = store.allNewestFirst().stream()
-                .filter(item -> wantedLocation == null || item.getLocation() == wantedLocation)
+                .filter(item -> wantedLocation == null || wantedLocation.equals(item.getLocation()))
                 .filter(item -> wantedStatus == null || ExpiryCalculator.status(item, today) == wantedStatus)
                 .filter(item -> NameLike.matches(item.getName(), name))
                 .map(item -> ItemResponse.from(item, today))
@@ -161,17 +165,17 @@ public class PantryApiController {
     @PostMapping("/shopping")
     @ResponseStatus(HttpStatus.CREATED)
     public ShoppingLineResponse addShopping(@RequestBody ManualShoppingRequest body) {
-        ItemCategory category = body.category() == null || body.category().isBlank()
-                ? ItemCategory.KHAC
-                : requireEnum(ItemCategory.class, body.category(), Messages.get("field.category"));
-        ItemLocation location = body.location() == null || body.location().isBlank()
-                ? ItemLocation.KHO
-                : requireEnum(ItemLocation.class, body.location(), Messages.get("field.location"));
+        String category = body.category() == null || body.category().isBlank()
+                ? defaultCode(LookupKind.CATEGORY, "KHAC")
+                : store.requireLookup(LookupKind.CATEGORY, body.category()).code();
+        String location = body.location() == null || body.location().isBlank()
+                ? defaultCode(LookupKind.LOCATION, "KHO")
+                : store.requireLookup(LookupKind.LOCATION, body.location()).code();
         var line = store.addManualShopping(
                 body.name(),
                 category,
                 location,
-                requireEnum(ItemUnit.class, body.unit(), Messages.get("field.unit")),
+                store.requireLookup(LookupKind.UNIT, body.unit()).code(),
                 body.suggestedQty());
         Item item = store.requireItem(line.getItemId());
         return toShopping(line, item);
@@ -243,7 +247,7 @@ public class PantryApiController {
         List<WasteLineResponse> body = lines.stream()
                 .map(line -> new WasteLineResponse(
                         line.getItemName(),
-                        line.getUnit().name(),
+                        line.getUnit(),
                         line.getDiscardCount(),
                         line.getDiscardedQty()))
                 .toList();
@@ -275,13 +279,17 @@ public class PantryApiController {
                 .toList();
         long revenue = lines.stream().mapToLong(ShopMonthLine::revenue).sum();
         long cogs = lines.stream().mapToLong(ShopMonthLine::cogs).sum();
+        long invested = store.shopMonthInvestedLines(selected).stream()
+                .filter(line -> NameLike.matches(line.itemName(), name))
+                .mapToLong(ShopInvestedLine::invested)
+                .sum();
         java.math.BigDecimal wasted = lines.stream()
                 .map(ShopMonthLine::wastedQty)
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
         List<ShopMonthLineResponse> body = lines.stream()
                 .map(line -> new ShopMonthLineResponse(
                         line.itemName(),
-                        line.unit().name(),
+                        line.unit(),
                         line.deleted(),
                         line.closingQty(),
                         line.soldQty(),
@@ -295,8 +303,16 @@ public class PantryApiController {
                 selected.format(FormInput.MONTH_UI),
                 invalid,
                 sliced.data(),
-                new ShopMonthTotalsResponse(revenue, cogs, wasted),
+                new ShopMonthTotalsResponse(revenue, cogs, wasted, invested),
                 sliced.pagination());
+    }
+
+    @GetMapping("/reports/shop-overview")
+    public ShopOverview shopOverview() {
+        if (ActorContext.catalog() != Catalog.SHOP) {
+            throw new IllegalArgumentException(Messages.get("error.auth.forbidden"));
+        }
+        return store.shopOverview();
     }
 
     private ShoppingLineResponse toShopping(ShoppingItem line, Item item) {
@@ -304,7 +320,7 @@ public class PantryApiController {
                 line.getId(),
                 line.getItemId(),
                 item.getName(),
-                item.getUnit().name(),
+                item.getUnit(),
                 line.getSuggestedQty(),
                 item.getQuantity(),
                 item.getReorderThreshold(),
@@ -315,9 +331,9 @@ public class PantryApiController {
     }
 
     private Item newItem(ItemWriteRequest body, java.math.BigDecimal quantity) {
-        ItemCategory category = requireEnum(ItemCategory.class, body.category(), Messages.get("field.category"));
-        ItemLocation location = requireEnum(ItemLocation.class, body.location(), Messages.get("field.location"));
-        ItemUnit unit = requireEnum(ItemUnit.class, body.unit(), Messages.get("field.unit"));
+        String category = store.requireLookup(LookupKind.CATEGORY, body.category()).code();
+        String location = store.requireLookup(LookupKind.LOCATION, body.location()).code();
+        String unit = store.requireLookup(LookupKind.UNIT, body.unit()).code();
         if (ActorContext.catalog() == Catalog.SHOP) {
             return Item.shop(
                     body.name(),
@@ -344,6 +360,19 @@ public class PantryApiController {
 
     private LocalDate today() {
         return LocalDate.now(clock);
+    }
+
+    private String defaultCode(LookupKind kind, String preferred) {
+        List<LookupValue> values = store.lookups(kind);
+        return values.stream()
+                .filter(value -> preferred.equals(value.code()))
+                .map(LookupValue::code)
+                .findFirst()
+                .orElseGet(() -> values.isEmpty() ? preferred : values.get(0).code());
+    }
+
+    private static String blankToNull(String raw) {
+        return raw == null || raw.isBlank() ? null : raw.trim();
     }
 
     private static <E extends Enum<E>> E parseEnum(Class<E> type, String raw, String field) {
@@ -403,7 +432,7 @@ public class PantryApiController {
             long cogs) {
     }
 
-    public record ShopMonthTotalsResponse(long revenue, long cogs, java.math.BigDecimal wasted) {
+    public record ShopMonthTotalsResponse(long revenue, long cogs, java.math.BigDecimal wasted, long invested) {
     }
 
     public record ShopMonthReportResponse(

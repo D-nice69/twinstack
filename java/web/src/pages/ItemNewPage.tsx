@@ -1,19 +1,20 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, errorMessage } from "../api";
 import { isShop, useAuth } from "../auth";
 import { Alert } from "../components/Alert";
 import { parseDecimal, parseVnd, uiDateToIso } from "../format";
-import { label, t } from "../i18n";
-import { CATEGORIES, LOCATIONS, UNITS } from "../types";
+import { t } from "../i18n";
+import { useLookups } from "../lookups";
 
 export function ItemNewPage() {
   const navigate = useNavigate();
   const shop = isShop(useAuth().user);
+  const { lookups } = useLookups();
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("THUC_PHAM");
-  const [location, setLocation] = useState<(typeof LOCATIONS)[number]>("TU_LANH");
-  const [unit, setUnit] = useState<(typeof UNITS)[number]>("HOP");
+  const [category, setCategory] = useState("THUC_PHAM");
+  const [location, setLocation] = useState("TU_LANH");
+  const [unit, setUnit] = useState("HOP");
   const [quantity, setQuantity] = useState("");
   const [threshold, setThreshold] = useState("");
   const [expiry, setExpiry] = useState("");
@@ -22,6 +23,18 @@ export function ItemNewPage() {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (lookups.categories.length && !lookups.categories.some((row) => row.code === category)) {
+      setCategory(lookups.categories[0].code);
+    }
+    if (lookups.locations.length && !lookups.locations.some((row) => row.code === location)) {
+      setLocation(lookups.locations[0].code);
+    }
+    if (lookups.units.length && !lookups.units.some((row) => row.code === unit)) {
+      setUnit(lookups.units[0].code);
+    }
+  }, [lookups, category, location, unit]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -101,30 +114,30 @@ export function ItemNewPage() {
         </div>
         <div>
           <label htmlFor="category">{t("itemForm.category")}</label>
-          <select id="category" value={category} onChange={(event) => setCategory(event.target.value as typeof category)}>
-            {CATEGORIES.map((code) => (
-              <option key={code} value={code}>
-                {label("category", code)}
+          <select id="category" value={category} onChange={(event) => setCategory(event.target.value)}>
+            {lookups.categories.map((row) => (
+              <option key={row.code} value={row.code}>
+                {row.label}
               </option>
             ))}
           </select>
         </div>
         <div>
           <label htmlFor="location">{t("itemForm.location")}</label>
-          <select id="location" value={location} onChange={(event) => setLocation(event.target.value as typeof location)}>
-            {LOCATIONS.map((code) => (
-              <option key={code} value={code}>
-                {label("location", code)}
+          <select id="location" value={location} onChange={(event) => setLocation(event.target.value)}>
+            {lookups.locations.map((row) => (
+              <option key={row.code} value={row.code}>
+                {row.label}
               </option>
             ))}
           </select>
         </div>
         <div>
           <label htmlFor="unit">{t("itemForm.unit")}</label>
-          <select id="unit" value={unit} onChange={(event) => setUnit(event.target.value as typeof unit)}>
-            {UNITS.map((code) => (
-              <option key={code} value={code}>
-                {label("unit", code)}
+          <select id="unit" value={unit} onChange={(event) => setUnit(event.target.value)}>
+            {lookups.units.map((row) => (
+              <option key={row.code} value={row.code}>
+                {row.label}
               </option>
             ))}
           </select>

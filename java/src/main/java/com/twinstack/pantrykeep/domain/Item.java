@@ -16,9 +16,9 @@ public final class Item {
 
     private final String id;
     private final String name;
-    private final ItemCategory category;
-    private final ItemLocation location;
-    private final ItemUnit unit;
+    private final String category;
+    private final String location;
+    private final String unit;
     private final BigDecimal quantity;
     private final BigDecimal reorderThreshold;
     private final LocalDate expiryDate;
@@ -35,6 +35,18 @@ public final class Item {
             ItemCategory category,
             ItemLocation location,
             ItemUnit unit,
+            BigDecimal quantity,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note) {
+        this(name, category.name(), location.name(), unit.name(), quantity, reorderThreshold, expiryDate, note);
+    }
+
+    public Item(
+            String name,
+            String category,
+            String location,
+            String unit,
             BigDecimal quantity,
             BigDecimal reorderThreshold,
             LocalDate expiryDate,
@@ -68,6 +80,22 @@ public final class Item {
             String note,
             Integer costPrice,
             Integer sellPrice) {
+        return shop(
+                name, category.name(), location.name(), unit.name(), quantity, reorderThreshold, expiryDate, note,
+                costPrice, sellPrice);
+    }
+
+    public static Item shop(
+            String name,
+            String category,
+            String location,
+            String unit,
+            BigDecimal quantity,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note,
+            Integer costPrice,
+            Integer sellPrice) {
         return new Item(
                 UUID.randomUUID().toString(),
                 name,
@@ -89,9 +117,9 @@ public final class Item {
     public static Item restore(
             String id,
             String name,
-            ItemCategory category,
-            ItemLocation location,
-            ItemUnit unit,
+            String category,
+            String location,
+            String unit,
             BigDecimal quantity,
             BigDecimal reorderThreshold,
             LocalDate expiryDate,
@@ -108,6 +136,22 @@ public final class Item {
             ItemCategory category,
             ItemLocation location,
             ItemUnit unit,
+            BigDecimal quantity,
+            BigDecimal reorderThreshold,
+            LocalDate expiryDate,
+            String note,
+            Instant createdAt) {
+        return restore(
+                id, name, category.name(), location.name(), unit.name(), quantity, reorderThreshold, expiryDate, note,
+                createdAt);
+    }
+
+    public static Item restore(
+            String id,
+            String name,
+            String category,
+            String location,
+            String unit,
             BigDecimal quantity,
             BigDecimal reorderThreshold,
             LocalDate expiryDate,
@@ -125,9 +169,9 @@ public final class Item {
     public static Item restore(
             String id,
             String name,
-            ItemCategory category,
-            ItemLocation location,
-            ItemUnit unit,
+            String category,
+            String location,
+            String unit,
             BigDecimal quantity,
             BigDecimal reorderThreshold,
             LocalDate expiryDate,
@@ -143,28 +187,12 @@ public final class Item {
                 catalog, costPrice, sellPrice, deleted, groupId);
     }
 
-    Item(
-            String id,
-            String name,
-            ItemCategory category,
-            ItemLocation location,
-            ItemUnit unit,
-            BigDecimal quantity,
-            BigDecimal reorderThreshold,
-            LocalDate expiryDate,
-            String note,
-            Instant createdAt) {
-        this(
-                id, name, category, location, unit, quantity, reorderThreshold, expiryDate, note, createdAt,
-                Catalog.HOUSEHOLD, 0, 0, false, null);
-    }
-
     private Item(
             String id,
             String name,
-            ItemCategory category,
-            ItemLocation location,
-            ItemUnit unit,
+            String category,
+            String location,
+            String unit,
             BigDecimal quantity,
             BigDecimal reorderThreshold,
             LocalDate expiryDate,
@@ -176,9 +204,9 @@ public final class Item {
             boolean deleted,
             String groupId) {
         this.name = normalizeName(name);
-        this.category = Objects.requireNonNull(category, Messages.get("error.item.category.blank"));
-        this.location = Objects.requireNonNull(location, Messages.get("error.item.location.blank"));
-        this.unit = Objects.requireNonNull(unit, Messages.get("error.item.unit.blank"));
+        this.category = requireCode(category, Messages.get("error.item.category.blank"));
+        this.location = requireCode(location, Messages.get("error.item.location.blank"));
+        this.unit = requireCode(unit, Messages.get("error.item.unit.blank"));
         this.quantity = requireQuantity(quantity, Messages.get("field.quantity"));
         this.reorderThreshold = requireQuantity(reorderThreshold, Messages.get("field.threshold"));
         this.expiryDate = expiryDate;
@@ -200,15 +228,15 @@ public final class Item {
         return name;
     }
 
-    public ItemCategory getCategory() {
+    public String getCategory() {
         return category;
     }
 
-    public ItemLocation getLocation() {
+    public String getLocation() {
         return location;
     }
 
-    public ItemUnit getUnit() {
+    public String getUnit() {
         return unit;
     }
 
@@ -266,9 +294,9 @@ public final class Item {
 
     public Item withDetails(
             String name,
-            ItemCategory category,
-            ItemLocation location,
-            ItemUnit unit,
+            String category,
+            String location,
+            String unit,
             BigDecimal reorderThreshold,
             LocalDate expiryDate,
             String note) {
@@ -277,9 +305,9 @@ public final class Item {
 
     public Item withDetails(
             String name,
-            ItemCategory category,
-            ItemLocation location,
-            ItemUnit unit,
+            String category,
+            String location,
+            String unit,
             BigDecimal reorderThreshold,
             LocalDate expiryDate,
             String note,
@@ -337,21 +365,36 @@ public final class Item {
     }
 
     public BigDecimal suggestedBuyQty() {
+        return suggestedBuyQty(ItemUnit.G.name().equals(unit) || ItemUnit.ML.name().equals(unit));
+    }
+
+    public BigDecimal suggestedBuyQty(boolean fractional) {
         BigDecimal gap = reorderThreshold.subtract(quantity);
         if (gap.signum() <= 0) {
             return BigDecimal.ONE;
         }
-        if (unit == ItemUnit.G || unit == ItemUnit.ML) {
+        if (fractional) {
             return gap;
         }
         return gap.max(BigDecimal.ONE);
     }
 
     public boolean sameNameAndLocation(String otherName, ItemLocation otherLocation) {
-        if (otherLocation != location || otherName == null) {
+        return otherLocation != null && sameNameAndLocation(otherName, otherLocation.name());
+    }
+
+    public boolean sameNameAndLocation(String otherName, String otherLocation) {
+        if (otherLocation == null || !otherLocation.equals(location) || otherName == null) {
             return false;
         }
         return name.equalsIgnoreCase(otherName.trim());
+    }
+
+    private static String requireCode(String value, String blankMessage) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(blankMessage);
+        }
+        return value.trim();
     }
 
     private static String normalizeName(String name) {

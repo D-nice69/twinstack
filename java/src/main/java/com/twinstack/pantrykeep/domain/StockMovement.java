@@ -13,7 +13,7 @@ public final class StockMovement {
     private final String id;
     private final String itemId;
     private final String itemName;
-    private final ItemUnit unit;
+    private final String unit;
     private final MovementType type;
     private final BigDecimal quantityDelta;
     private final String reason;
@@ -40,7 +40,7 @@ public final class StockMovement {
                 Instant.now(),
                 ActorContext.current(),
                 item.getCatalog(),
-                type == MovementType.SELL ? item.getCostPrice() : null,
+                snapshotsCost(type) ? item.getCostPrice() : null,
                 type == MovementType.SELL ? item.getSellPrice() : null,
                 item.getGroupId());
     }
@@ -49,7 +49,7 @@ public final class StockMovement {
             String id,
             String itemId,
             String itemName,
-            ItemUnit unit,
+            String unit,
             MovementType type,
             BigDecimal quantityDelta,
             String reason,
@@ -64,7 +64,7 @@ public final class StockMovement {
             String id,
             String itemId,
             String itemName,
-            ItemUnit unit,
+            String unit,
             MovementType type,
             BigDecimal quantityDelta,
             String reason,
@@ -82,7 +82,7 @@ public final class StockMovement {
             String id,
             String itemId,
             String itemName,
-            ItemUnit unit,
+            String unit,
             MovementType type,
             BigDecimal quantityDelta,
             String reason,
@@ -101,7 +101,7 @@ public final class StockMovement {
             String id,
             String itemId,
             String itemName,
-            ItemUnit unit,
+            String unit,
             MovementType type,
             BigDecimal quantityDelta,
             String reason,
@@ -114,7 +114,10 @@ public final class StockMovement {
         this.id = Objects.requireNonNull(id, "id");
         this.itemId = Objects.requireNonNull(itemId, "itemId");
         this.itemName = Objects.requireNonNull(itemName, "itemName");
-        this.unit = Objects.requireNonNull(unit, "unit");
+        if (unit == null || unit.isBlank()) {
+            throw new IllegalArgumentException(Messages.get("error.item.unit.blank"));
+        }
+        this.unit = unit.trim();
         this.type = Objects.requireNonNull(type, "type");
         if (quantityDelta == null || quantityDelta.signum() == 0) {
             throw new IllegalArgumentException(Messages.get("error.stock.delta.zero"));
@@ -132,6 +135,13 @@ public final class StockMovement {
         this.groupId = groupId == null || groupId.isBlank() ? null : groupId;
     }
 
+    private static boolean snapshotsCost(MovementType type) {
+        return type == MovementType.SELL
+                || type == MovementType.IN
+                || type == MovementType.CONSUME
+                || type == MovementType.DISCARD;
+    }
+
     public String getId() {
         return id;
     }
@@ -144,7 +154,7 @@ public final class StockMovement {
         return itemName;
     }
 
-    public ItemUnit getUnit() {
+    public String getUnit() {
         return unit;
     }
 

@@ -168,6 +168,10 @@ function ShopMonthView({ data, filtered }: { data: ShopMonthReport; filtered: bo
           <span className="muted">{t("reports.shop.cogs")}</span>
           <strong>{formatVnd(data.totals.cogs)}</strong>
         </div>
+        <div className="card">
+          <span className="muted">{t("reports.shop.invested")}</span>
+          <strong>{formatVnd(data.totals.invested)}</strong>
+        </div>
         <div className="card card-expired">
           <span className="muted">{t("reports.shop.waste")}</span>
           <strong>{data.totals.wasted}</strong>

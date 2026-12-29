@@ -473,7 +473,7 @@ input:focus, select:focus, textarea:focus {
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -497,6 +497,8 @@ input:focus, select:focus, textarea:focus {
 .panel { padding: 18px; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-wrap table { min-width: 720px; }
+.table-wrap table.lookups-table { min-width: 0; }
+.lookups-table td:first-child { white-space: normal; }
 table { width: 100%; border-collapse: collapse; }
 th, td {
   text-align: left;
@@ -517,6 +519,14 @@ td { white-space: nowrap; }
 td.item-name { white-space: normal; min-width: 120px; }
 tbody tr:hover { background: var(--hover); }
 tbody tr:last-child td { border-bottom: 0; }
+.lookup-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.lookup-add input { flex: 1; }
+.dialog label { display: block; margin: 12px 0 6px; }
+.dialog input { width: 100%; }
 .row-actions {
   display: flex;
   flex-wrap: nowrap;

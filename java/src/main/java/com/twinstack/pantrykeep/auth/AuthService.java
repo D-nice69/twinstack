@@ -1,6 +1,7 @@
 package com.twinstack.pantrykeep.auth;
 
 import com.twinstack.pantrykeep.domain.Catalog;
+import com.twinstack.pantrykeep.domain.ItemStore;
 import com.twinstack.pantrykeep.domain.PantryGroup;
 import com.twinstack.pantrykeep.domain.TenantGroups;
 import com.twinstack.pantrykeep.domain.User;
@@ -17,10 +18,12 @@ public class AuthService {
     private static final Logger LOG = LoggerFactory.getLogger(AuthService.class);
 
     private final UserStore users;
+    private final ItemStore items;
     private final PasswordEncoder passwords;
 
-    public AuthService(UserStore users, PasswordEncoder passwords) {
+    public AuthService(UserStore users, ItemStore items, PasswordEncoder passwords) {
         this.users = users;
+        this.items = items;
         this.passwords = passwords;
     }
 
@@ -79,6 +82,7 @@ public class AuthService {
         User.requirePassword(password);
         PantryGroup group = users.createOwnedGroup(
                 kind, groupName, ownerName, email, passwords.encode(password), assignedBy);
+        items.ensureDefaultLookups(group.getId());
         LOG.info("Super admin tạo nhóm kind={} name={} owner={}", kind, group.getName(), email);
         return group;
     }

@@ -6,14 +6,16 @@ import { Alert } from "../components/Alert";
 import { NameFilter } from "../components/NameFilter";
 import { Pager } from "../components/Pager";
 import { formatDate, formatDateTime, formatNumber, formatQty, parseDecimal, uiDateToIso } from "../format";
-import { label, t } from "../i18n";
+import { t } from "../i18n";
+import { useLookups } from "../lookups";
 import { LIST_PAGE_SIZE, listQuery, parsePage } from "../listQuery";
-import { UNITS, type ShoppingLine, type ShoppingList } from "../types";
+import { type ShoppingLine, type ShoppingList } from "../types";
 
 export function ShoppingPage() {
   const user = useAuth().user;
   const owner = isManager(user);
   const shop = isShop(user);
+  const { lookups } = useLookups();
   const [params, setParams] = useSearchParams();
   const name = params.get("name") ?? "";
   const openPage = parsePage(params.get("openPage"));
@@ -21,7 +23,7 @@ export function ShoppingPage() {
   const [draftName, setDraftName] = useState(name);
   const [manualName, setManualName] = useState("");
   const [manualQty, setManualQty] = useState("1");
-  const [manualUnit, setManualUnit] = useState<(typeof UNITS)[number]>("CAI");
+  const [manualUnit, setManualUnit] = useState("CAI");
   const [list, setList] = useState<ShoppingList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -179,10 +181,10 @@ export function ShoppingPage() {
             value={manualQty}
             onChange={(event) => setManualQty(event.target.value)}
           />
-          <select value={manualUnit} onChange={(event) => setManualUnit(event.target.value as typeof manualUnit)}>
-            {UNITS.map((code) => (
-              <option key={code} value={code}>
-                {label("unit", code)}
+          <select value={manualUnit} onChange={(event) => setManualUnit(event.target.value)}>
+            {lookups.units.map((row) => (
+              <option key={row.code} value={row.code}>
+                {row.label}
               </option>
             ))}
           </select>

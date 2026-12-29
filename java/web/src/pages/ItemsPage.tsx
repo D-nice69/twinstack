@@ -7,15 +7,16 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Pager } from "../components/Pager";
 import { formatDate, formatQty, formatVnd } from "../format";
 import { label, t } from "../i18n";
-import { isManager, isShop, isShopAdmin, useAuth } from "../auth";
+import { lookupLabel, useLookups } from "../lookups";
+import { isManager, isShop, useAuth } from "../auth";
 import { LIST_PAGE_SIZE, listQuery, parsePage } from "../listQuery";
-import { EXPIRY_STATUSES, LOCATIONS, type Item, type Page } from "../types";
+import { EXPIRY_STATUSES, type Item, type Page } from "../types";
 
 export function ItemsPage() {
   const { user } = useAuth();
   const owner = isManager(user);
   const shop = isShop(user);
-  const shopAdmin = isShopAdmin(user);
+  const { lookups } = useLookups();
   const [params, setParams] = useSearchParams();
   const location = params.get("location") ?? "";
   const expiry = params.get("expiry") ?? "";
@@ -129,9 +130,9 @@ export function ItemsPage() {
           onChange={(event) => setDraftLocation(event.target.value)}
         >
           <option value="">{t("items.filter.allLocations")}</option>
-          {LOCATIONS.map((code) => (
-            <option key={code} value={code}>
-              {label("location", code)}
+          {lookups.locations.map((row) => (
+            <option key={row.code} value={row.code}>
+              {row.label}
             </option>
           ))}
         </select>
@@ -177,7 +178,7 @@ export function ItemsPage() {
                 {page.data.map((item) => (
                   <tr key={item.id}>
                     <td className="item-name">{item.name}</td>
-                    <td>{label("location", item.location)}</td>
+                    <td>{lookupLabel("location", item.location)}</td>
                     <td>{formatQty(item.quantity, item.unit)}</td>
                     {shop ? <td>{formatVnd(item.costPrice ?? 0)}</td> : null}
                     {shop ? <td>{formatVnd(item.sellPrice ?? 0)}</td> : <td>{formatQty(item.reorderThreshold, item.unit)}</td>}
@@ -188,11 +189,6 @@ export function ItemsPage() {
                     <td>
                       {owner ? (
                         <div className="row-actions">
-                          {shopAdmin ? (
-                            <Link className="btn btn-ghost btn-small" to={`/items/${item.id}/sell`}>
-                              {t("items.sell")}
-                            </Link>
-                          ) : null}
                           <Link className="btn btn-ghost btn-small" to={`/items/${item.id}/stock`}>
                             {t("items.adjust")}
                           </Link>

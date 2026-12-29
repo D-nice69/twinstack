@@ -3,10 +3,9 @@ package com.twinstack.pantrykeep;
 import com.twinstack.pantrykeep.domain.ExpiryCalculator;
 import com.twinstack.pantrykeep.domain.ExpiryStatus;
 import com.twinstack.pantrykeep.domain.Item;
-import com.twinstack.pantrykeep.domain.ItemCategory;
-import com.twinstack.pantrykeep.domain.ItemLocation;
 import com.twinstack.pantrykeep.domain.ItemStore;
-import com.twinstack.pantrykeep.domain.ItemUnit;
+import com.twinstack.pantrykeep.domain.LookupKind;
+import com.twinstack.pantrykeep.domain.LookupValue;
 import com.twinstack.pantrykeep.domain.ShoppingItem;
 import com.twinstack.pantrykeep.domain.ShoppingStatus;
 import com.twinstack.pantrykeep.domain.TenantBootstrap;
@@ -92,9 +91,9 @@ public final class ConsoleApp {
             if (name.isBlank()) {
                 throw new IllegalArgumentException(Messages.get("error.item.name.blank"));
             }
-            ItemCategory category = readEnum(Messages.get("field.category"), ItemCategory.values(), ItemCategory::label);
-            ItemLocation location = readEnum(Messages.get("field.location"), ItemLocation.values(), ItemLocation::label);
-            ItemUnit unit = readEnum(Messages.get("field.unit"), ItemUnit.values(), ItemUnit::label);
+            String category = readLookup(store, LookupKind.CATEGORY, Messages.get("field.category"));
+            String location = readLookup(store, LookupKind.LOCATION, Messages.get("field.location"));
+            String unit = readLookup(store, LookupKind.UNIT, Messages.get("field.unit"));
             BigDecimal quantity = readDecimal(Messages.get("console.prompt.quantity"));
             BigDecimal threshold = readDecimal(Messages.get("console.prompt.threshold"));
             LocalDate expiry = readOptionalDate(Messages.get("console.prompt.expiry"));
@@ -116,7 +115,7 @@ public final class ConsoleApp {
         }
         LocalDate today = today();
         for (Item item : items) {
-            System.out.println(formatItem(item, today));
+            System.out.println(formatItem(store, item, today));
         }
     }
 
@@ -129,9 +128,9 @@ public final class ConsoleApp {
                 "console.expiry.soon",
                 String.valueOf(ExpiryCalculator.SOON_DAYS),
                 today.format(DATE_UI)));
-        printAlertGroup(soon, today);
+        printAlertGroup(store, soon, today);
         System.out.println(Messages.get("console.expiry.expired"));
-        printAlertGroup(expired, today);
+        printAlertGroup(store, expired, today);
     }
 
     private void adjustStock(ItemStore store) {
@@ -141,7 +140,7 @@ public final class ConsoleApp {
                 return;
             }
             LocalDate today = today();
-            System.out.println(Messages.get("console.stock.selected", formatItem(item, today)));
+            System.out.println(Messages.get("console.stock.selected", formatItem(store, item, today)));
             System.out.println(Messages.get("console.stock.types"));
             System.out.println(Messages.get("console.stock.consume"));
             System.out.println(Messages.get("console.stock.in"));
@@ -160,7 +159,7 @@ public final class ConsoleApp {
             System.out.println(Messages.get(
                     "console.stock.saved",
                     updated.getQuantity().toPlainString(),
-                    updated.getUnit().label()));
+                    store.unitLabel(updated.getUnit())));
         } catch (IllegalArgumentException ex) {
             System.out.println(ex.getMessage());
         }
@@ -227,7 +226,7 @@ public final class ConsoleApp {
                     "console.shopping.line",
                     item.getName(),
                     line.getSuggestedQty().toPlainString(),
-                    item.getUnit().label(),
+                    store.unitLabel(item.getUnit()),
                     item.getQuantity().toPlainString(),
                     item.getReorderThreshold().toPlainString()));
         }
@@ -261,7 +260,7 @@ public final class ConsoleApp {
         System.out.println(Messages.get(
                 "console.shopping.received",
                 updated.getQuantity().toPlainString(),
-                updated.getUnit().label()));
+                store.unitLabel(updated.getUnit())));
     }
 
     private void wasteReport(ItemStore store) {
@@ -294,7 +293,7 @@ public final class ConsoleApp {
                         row.getItemName(),
                         String.valueOf(row.getDiscardCount()),
                         row.getDiscardedQty().toPlainString(),
-                        row.getUnit().label()));
+                        store.unitLabel(row.getUnit())));
             }
             System.out.println(Messages.get("console.report.total", String.valueOf(total)));
         } catch (IllegalArgumentException ex) {
@@ -311,7 +310,7 @@ public final class ConsoleApp {
         LocalDate today = today();
         for (int i = 0; i < items.size(); i++) {
             System.out.println(Messages.get(
-                    "console.pick.item", String.valueOf(i + 1), formatItem(items.get(i), today)));
+                    "console.pick.item", String.valueOf(i + 1), formatItem(store, items.get(i), today)));
         }
         int choice = readIndex(Messages.get("console.prompt.pickItem"), items.size());
         return items.get(choice);
@@ -337,7 +336,7 @@ public final class ConsoleApp {
                     item.getName(),
                     line.getStatus().label(),
                     line.getSuggestedQty().toPlainString(),
-                    item.getUnit().label()));
+                    store.unitLabel(item.getUnit())));
         }
         int choice = readIndex(Messages.get("console.prompt.pickLine"), lines.size());
         return lines.get(choice);
@@ -368,39 +367,40 @@ public final class ConsoleApp {
         return raw;
     }
 
-    private void printAlertGroup(List<Item> items, LocalDate today) {
+    private void printAlertGroup(ItemStore store, List<Item> items, LocalDate today) {
         if (items.isEmpty()) {
             System.out.println(Messages.get("console.shopping.none"));
             return;
         }
         for (Item item : items) {
-            System.out.println(Messages.get("console.alert.item", formatItem(item, today)));
+            System.out.println(Messages.get("console.alert.item", formatItem(store, item, today)));
         }
     }
 
-    private String formatItem(Item item, LocalDate today) {
+    private String formatItem(ItemStore store, Item item, LocalDate today) {
         ExpiryStatus status = ExpiryCalculator.status(item, today);
         String expiry = item.getExpiryDate() == null
                 ? Messages.get("console.emptyDate")
                 : item.getExpiryDate().format(DATE_UI);
-        String qty = Messages.get("console.qty", item.getQuantity().toPlainString(), item.getUnit().label());
+        String qty = Messages.get("console.qty", item.getQuantity().toPlainString(), store.unitLabel(item.getUnit()));
         String threshold = Messages.get(
-                "console.qty", item.getReorderThreshold().toPlainString(), item.getUnit().label());
+                "console.qty", item.getReorderThreshold().toPlainString(), store.unitLabel(item.getUnit()));
         return Messages.get(
                 "console.item.line",
                 item.getName(),
-                item.getLocation().label(),
+                store.lookupLabel(LookupKind.LOCATION, item.getLocation()),
                 qty,
                 threshold,
                 expiry,
                 status.label());
     }
 
-    private <E extends Enum<E>> E readEnum(String title, E[] values, LabelFn<E> labelFn) {
+    private String readLookup(ItemStore store, LookupKind kind, String title) {
+        List<LookupValue> values = store.lookups(kind);
         System.out.println(Messages.get("console.enum.header", title));
-        for (int i = 0; i < values.length; i++) {
+        for (int i = 0; i < values.size(); i++) {
             System.out.println(Messages.get(
-                    "console.enum.option", String.valueOf(i + 1), labelFn.label(values[i])));
+                    "console.enum.option", String.valueOf(i + 1), values.get(i).label()));
         }
         String raw = readRequired(Messages.get("console.prompt.number"));
         int choice;
@@ -409,10 +409,10 @@ public final class ConsoleApp {
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException(Messages.get("error.input.invalid", title));
         }
-        if (choice < 1 || choice > values.length) {
+        if (choice < 1 || choice > values.size()) {
             throw new IllegalArgumentException(Messages.get("error.input.invalid", title));
         }
-        return values[choice - 1];
+        return values.get(choice - 1).code();
     }
 
     private BigDecimal readDecimal(String prompt) {
@@ -458,10 +458,5 @@ public final class ConsoleApp {
 
     private static LocalDate today() {
         return LocalDate.now(ZONE);
-    }
-
-    @FunctionalInterface
-    private interface LabelFn<E> {
-        String label(E value);
     }
 }

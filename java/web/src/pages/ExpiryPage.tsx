@@ -6,7 +6,8 @@ import { Alert } from "../components/Alert";
 import { NameFilter } from "../components/NameFilter";
 import { Pager } from "../components/Pager";
 import { formatDate, formatQty } from "../format";
-import { label, t } from "../i18n";
+import { t } from "../i18n";
+import { lookupLabel } from "../lookups";
 import { LIST_PAGE_SIZE, listQuery, parsePage } from "../listQuery";
 import type { ExpiryAlerts, Item } from "../types";
 
@@ -37,7 +38,7 @@ function ExpiryTable({
           {items.map((item) => (
             <tr key={item.id}>
               <td className="item-name">{item.name}</td>
-              <td>{label("location", item.location)}</td>
+              <td>{lookupLabel("location", item.location)}</td>
               <td>{formatQty(item.quantity, item.unit)}</td>
               <td>
                 <span className={`badge ${discard ? "badge-expired" : "badge-soon"}`}>

@@ -75,8 +75,18 @@ export type ShopMonthReport = {
     revenue: number;
     cogs: number;
   }[];
-  totals: { revenue: number; cogs: number; wasted: number };
+  totals: { revenue: number; cogs: number; wasted: number; invested: number };
   pagination: Pagination;
+};
+
+export type ShopOverview = {
+  invested: number;
+  revenue: number;
+  cogs: number;
+  wasteCost: number;
+  consumeCost: number;
+  profit: number;
+  salesProfit: number;
 };
 
 export type ApiErrorBody = {
@@ -109,8 +119,5 @@ export type PantryGroupRow = {
   memberCount: number;
 };
 
-export const LOCATIONS = ["TU_LANH", "TU_DONG", "KE_BEP", "KHO"] as const;
-export const CATEGORIES = ["THUC_PHAM", "DO_UONG", "GIA_VI", "VE_SINH", "KHAC"] as const;
-export const UNITS = ["CAI", "HOP", "GOI", "G", "ML", "LIT"] as const;
 export const EXPIRY_STATUSES = ["NONE", "FRESH", "SOON", "EXPIRED"] as const;
 export const MOVEMENTS = ["CONSUME", "IN", "ADJUST", "DISCARD"] as const;

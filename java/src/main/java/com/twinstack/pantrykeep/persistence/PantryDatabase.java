@@ -2,9 +2,8 @@ package com.twinstack.pantrykeep.persistence;
 
 import com.twinstack.pantrykeep.domain.Catalog;
 import com.twinstack.pantrykeep.domain.Item;
-import com.twinstack.pantrykeep.domain.ItemCategory;
-import com.twinstack.pantrykeep.domain.ItemLocation;
-import com.twinstack.pantrykeep.domain.ItemUnit;
+import com.twinstack.pantrykeep.domain.LookupKind;
+import com.twinstack.pantrykeep.domain.LookupValue;
 import com.twinstack.pantrykeep.domain.MovementType;
 import com.twinstack.pantrykeep.domain.ShoppingItem;
 import com.twinstack.pantrykeep.domain.ShoppingStatus;
@@ -137,9 +136,9 @@ public final class PantryDatabase implements AutoCloseable {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, item.getId());
             statement.setString(2, item.getName());
-            statement.setString(3, item.getCategory().name());
-            statement.setString(4, item.getLocation().name());
-            statement.setString(5, item.getUnit().name());
+            statement.setString(3, item.getCategory());
+            statement.setString(4, item.getLocation());
+            statement.setString(5, item.getUnit());
             statement.setString(6, item.getQuantity().toPlainString());
             statement.setString(7, item.getReorderThreshold().toPlainString());
             if (item.getExpiryDate() == null) {
@@ -169,9 +168,9 @@ public final class PantryDatabase implements AutoCloseable {
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, item.getName());
-            statement.setString(2, item.getCategory().name());
-            statement.setString(3, item.getLocation().name());
-            statement.setString(4, item.getUnit().name());
+            statement.setString(2, item.getCategory());
+            statement.setString(3, item.getLocation());
+            statement.setString(4, item.getUnit());
             statement.setString(5, item.getReorderThreshold().toPlainString());
             if (item.getExpiryDate() == null) {
                 statement.setString(6, null);
@@ -252,7 +251,7 @@ public final class PantryDatabase implements AutoCloseable {
             statement.setString(1, movement.getId());
             statement.setString(2, movement.getItemId());
             statement.setString(3, movement.getItemName());
-            statement.setString(4, movement.getUnit().name());
+            statement.setString(4, movement.getUnit());
             statement.setString(5, movement.getType().name());
             statement.setString(6, movement.getQuantityDelta().toPlainString());
             statement.setString(7, movement.getReason());
@@ -436,6 +435,126 @@ public final class PantryDatabase implements AutoCloseable {
         }
     }
 
+    public List<LookupValue> findLookups(String groupId) {
+        String sql = """
+                SELECT id, group_id, kind, code, label, sort_order, fractional
+                FROM lookup_values
+                WHERE group_id = ?
+                ORDER BY kind ASC, sort_order ASC, label ASC
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, groupId);
+            try (ResultSet rows = statement.executeQuery()) {
+                List<LookupValue> values = new ArrayList<>();
+                while (rows.next()) {
+                    values.add(readLookup(rows));
+                }
+                return values;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.readLookups"), ex);
+        }
+    }
+
+    public Optional<LookupValue> findLookupById(String id) {
+        String sql = """
+                SELECT id, group_id, kind, code, label, sort_order, fractional
+                FROM lookup_values
+                WHERE id = ?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, id);
+            try (ResultSet rows = statement.executeQuery()) {
+                if (!rows.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(readLookup(rows));
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.readLookups"), ex);
+        }
+    }
+
+    public void insertLookup(LookupValue value) {
+        String sql = """
+                INSERT INTO lookup_values (id, group_id, kind, code, label, sort_order, fractional)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, value.id());
+            statement.setString(2, value.groupId());
+            statement.setString(3, value.kind().name());
+            statement.setString(4, value.code());
+            statement.setString(5, value.label());
+            statement.setInt(6, value.sortOrder());
+            statement.setInt(7, value.fractional() ? 1 : 0);
+            statement.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.saveLookup"), ex);
+        }
+    }
+
+    public void updateLookupLabel(String id, String label) {
+        String sql = "UPDATE lookup_values SET label = ? WHERE id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, label);
+            statement.setString(2, id);
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalArgumentException(Messages.get("error.lookup.notFound"));
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.saveLookup"), ex);
+        }
+    }
+
+    public void deleteLookup(String id) {
+        String sql = "DELETE FROM lookup_values WHERE id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, id);
+            statement.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.saveLookup"), ex);
+        }
+    }
+
+    public int countLookupUsage(String groupId, LookupKind kind, String code) {
+        try {
+            int items = switch (kind) {
+                case CATEGORY -> countWhere("SELECT COUNT(*) FROM items WHERE group_id = ? AND category = ?", groupId, code);
+                case LOCATION -> countWhere("SELECT COUNT(*) FROM items WHERE group_id = ? AND location = ?", groupId, code);
+                case UNIT -> countWhere("SELECT COUNT(*) FROM items WHERE group_id = ? AND unit = ?", groupId, code);
+            };
+            if (kind == LookupKind.UNIT) {
+                items += countWhere(
+                        "SELECT COUNT(*) FROM stock_movements WHERE group_id = ? AND unit = ?", groupId, code);
+            }
+            return items;
+        } catch (SQLException ex) {
+            throw new IllegalStateException(Messages.get("error.storage.readLookups"), ex);
+        }
+    }
+
+    private int countWhere(String sql, String groupId, String code) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, groupId);
+            statement.setString(2, code);
+            try (ResultSet rows = statement.executeQuery()) {
+                return rows.next() ? rows.getInt(1) : 0;
+            }
+        }
+    }
+
+    private static LookupValue readLookup(ResultSet rows) throws SQLException {
+        return new LookupValue(
+                rows.getString("id"),
+                rows.getString("group_id"),
+                LookupKind.valueOf(rows.getString("kind")),
+                rows.getString("code"),
+                rows.getString("label"),
+                rows.getInt("sort_order"),
+                rows.getInt("fractional") != 0);
+    }
+
     @Override
     public void close() {
         try {
@@ -500,6 +619,30 @@ public final class PantryDatabase implements AutoCloseable {
             addColumnIfMissing(statement, "stock_movements", "unit_sell_price", "INTEGER");
             addColumnIfMissing(statement, "items", "group_id", "TEXT");
             addColumnIfMissing(statement, "stock_movements", "group_id", "TEXT");
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS lookup_values (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        group_id TEXT NOT NULL,
+                        kind TEXT NOT NULL,
+                        code TEXT NOT NULL,
+                        label TEXT NOT NULL,
+                        sort_order INTEGER NOT NULL,
+                        fractional INTEGER NOT NULL DEFAULT 0,
+                        UNIQUE(group_id, kind, code)
+                    )
+                    """);
+            statement.execute("""
+                    UPDATE stock_movements
+                    SET unit_cost_price = (
+                        SELECT items.cost_price FROM items WHERE items.id = stock_movements.item_id
+                    )
+                    WHERE type IN ('IN', 'CONSUME', 'DISCARD')
+                      AND catalog = 'SHOP'
+                      AND unit_cost_price IS NULL
+                      AND EXISTS (
+                        SELECT 1 FROM items WHERE items.id = stock_movements.item_id
+                      )
+                    """);
         }
     }
 
@@ -561,9 +704,9 @@ public final class PantryDatabase implements AutoCloseable {
         return Item.restore(
                 rows.getString("id"),
                 rows.getString("name"),
-                ItemCategory.valueOf(rows.getString("category")),
-                ItemLocation.valueOf(rows.getString("location")),
-                ItemUnit.valueOf(rows.getString("unit")),
+                rows.getString("category"),
+                rows.getString("location"),
+                rows.getString("unit"),
                 new BigDecimal(rows.getString("quantity")),
                 new BigDecimal(rows.getString("reorder_threshold")),
                 expiry,
@@ -589,7 +732,7 @@ public final class PantryDatabase implements AutoCloseable {
                 rows.getString("id"),
                 rows.getString("item_id"),
                 rows.getString("item_name"),
-                ItemUnit.valueOf(rows.getString("unit")),
+                rows.getString("unit"),
                 MovementType.valueOf(rows.getString("type")),
                 new BigDecimal(rows.getString("quantity_delta")),
                 rows.getString("reason"),

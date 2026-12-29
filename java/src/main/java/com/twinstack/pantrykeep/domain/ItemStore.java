@@ -9,11 +9,14 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Kho đọc/ghi SQLite: món, điều chỉnh tồn, đi chợ, báo cáo hao hụt.
@@ -38,6 +41,103 @@ public final class ItemStore implements AutoCloseable {
     public synchronized void backfillMissingGroups(String householdGroupId, String shopGroupId) {
         database.backfillMissingGroup(Catalog.HOUSEHOLD, householdGroupId);
         database.backfillMissingGroup(Catalog.SHOP, shopGroupId);
+    }
+
+    public synchronized void ensureDefaultLookups(String groupId) {
+        if (groupId == null || groupId.isBlank()) {
+            return;
+        }
+        List<LookupValue> existing = database.findLookups(groupId);
+        for (DefaultLookups.Seed seed : DefaultLookups.all()) {
+            boolean present = existing.stream()
+                    .anyMatch(value -> value.kind() == seed.kind() && value.code().equals(seed.code()));
+            if (!present) {
+                database.insertLookup(new LookupValue(
+                        UUID.randomUUID().toString(),
+                        groupId,
+                        seed.kind(),
+                        seed.code(),
+                        seed.label(),
+                        seed.sortOrder(),
+                        seed.fractional()));
+            }
+        }
+    }
+
+    public synchronized List<LookupValue> lookups() {
+        String groupId = requireGroupId();
+        ensureDefaultLookups(groupId);
+        return database.findLookups(groupId);
+    }
+
+    public synchronized List<LookupValue> lookups(LookupKind kind) {
+        return lookups().stream().filter(value -> value.kind() == kind).toList();
+    }
+
+    public synchronized LookupValue requireLookup(LookupKind kind, String code) {
+        String wanted = code == null ? "" : code.trim();
+        return lookups(kind).stream()
+                .filter(value -> value.code().equals(wanted))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(Messages.get("error.input.invalid", fieldOf(kind))));
+    }
+
+    public synchronized String lookupLabel(LookupKind kind, String code) {
+        return lookups(kind).stream()
+                .filter(value -> value.code().equals(code))
+                .map(LookupValue::label)
+                .findFirst()
+                .orElseGet(() -> fallbackLabel(kind, code));
+    }
+
+    public synchronized String unitLabel(String code) {
+        String groupId = ActorContext.groupId();
+        if (groupId == null || groupId.isBlank()) {
+            return fallbackLabel(LookupKind.UNIT, code);
+        }
+        return lookupLabel(LookupKind.UNIT, code);
+    }
+
+    public synchronized LookupValue addLookup(LookupKind kind, String label) {
+        String groupId = requireGroupId();
+        ensureDefaultLookups(groupId);
+        String normalized = normalizeLookupLabel(label);
+        List<LookupValue> current = lookups(kind);
+        boolean duplicate = current.stream().anyMatch(value -> value.label().equalsIgnoreCase(normalized));
+        if (duplicate) {
+            throw new IllegalArgumentException(Messages.get("error.lookup.label.duplicate"));
+        }
+        String code = uniqueCode(current, normalized);
+        int nextOrder = current.stream().mapToInt(LookupValue::sortOrder).max().orElse(0) + 1;
+        LookupValue created = new LookupValue(
+                UUID.randomUUID().toString(), groupId, kind, code, normalized, nextOrder, false);
+        database.insertLookup(created);
+        return created;
+    }
+
+    public synchronized LookupValue renameLookup(String id, String label) {
+        LookupValue current = requireOwnedLookup(id);
+        String normalized = normalizeLookupLabel(label);
+        boolean duplicate = lookups(current.kind()).stream()
+                .anyMatch(value -> !value.id().equals(id) && value.label().equalsIgnoreCase(normalized));
+        if (duplicate) {
+            throw new IllegalArgumentException(Messages.get("error.lookup.label.duplicate"));
+        }
+        database.updateLookupLabel(id, normalized);
+        return new LookupValue(
+                current.id(), current.groupId(), current.kind(), current.code(), normalized,
+                current.sortOrder(), current.fractional());
+    }
+
+    public synchronized void deleteLookup(String id) {
+        LookupValue current = requireOwnedLookup(id);
+        if (lookups(current.kind()).size() <= 1) {
+            throw new IllegalArgumentException(Messages.get("error.lookup.last"));
+        }
+        if (database.countLookupUsage(current.groupId(), current.kind(), current.code()) > 0) {
+            throw new IllegalArgumentException(Messages.get("error.lookup.inUse"));
+        }
+        database.deleteLookup(id);
     }
 
     public synchronized List<Item> allNewestFirst() {
@@ -120,9 +220,9 @@ public final class ItemStore implements AutoCloseable {
 
     public synchronized ShoppingItem addManualShopping(
             String name,
-            ItemCategory category,
-            ItemLocation location,
-            ItemUnit unit,
+            String category,
+            String location,
+            String unit,
             BigDecimal suggestedQty) {
         requirePositive(suggestedQty, Messages.get("error.shopping.suggested.positive"));
         Item item = ActorContext.catalog() == Catalog.SHOP
@@ -142,7 +242,7 @@ public final class ItemStore implements AutoCloseable {
             throw new IllegalArgumentException(Messages.get(
                     "error.stock.consume.exceeds",
                     item.getQuantity().toPlainString(),
-                    item.getUnit().label()));
+                    unitLabel(item.getUnit())));
         }
         return applyChange(item, item.getQuantity().subtract(amount), MovementType.CONSUME, amount.negate(), reason);
     }
@@ -157,7 +257,7 @@ public final class ItemStore implements AutoCloseable {
             throw new IllegalArgumentException(Messages.get(
                     "error.stock.sell.exceeds",
                     item.getQuantity().toPlainString(),
-                    item.getUnit().label()));
+                    unitLabel(item.getUnit())));
         }
         return applyChange(item, item.getQuantity().subtract(amount), MovementType.SELL, amount.negate(), null);
     }
@@ -222,7 +322,7 @@ public final class ItemStore implements AutoCloseable {
             throw new IllegalArgumentException(Messages.get(
                     "error.stock.waste.exceeds",
                     item.getQuantity().toPlainString(),
-                    item.getUnit().label()));
+                    unitLabel(item.getUnit())));
         }
         return applyChange(
                 item,
@@ -388,6 +488,75 @@ public final class ItemStore implements AutoCloseable {
         return lines;
     }
 
+    public synchronized long shopMonthInvested(YearMonth month) {
+        return shopMonthInvestedLines(month).stream().mapToLong(ShopInvestedLine::invested).sum();
+    }
+
+    public synchronized List<ShopInvestedLine> shopMonthInvestedLines(YearMonth month) {
+        Map<String, Item> items = new LinkedHashMap<>();
+        for (Item item : database.findAllIncludingDeleted()) {
+            if (item.getCatalog() == Catalog.SHOP && inCurrentGroup(item)) {
+                items.put(item.getId(), item);
+            }
+        }
+        Map<String, Long> investedByItem = new LinkedHashMap<>();
+        Map<String, String> names = new LinkedHashMap<>();
+        for (StockMovement movement : database.findAllMovements()) {
+            if (movement.getCatalog() != Catalog.SHOP
+                    || !movementInCurrentGroup(movement)
+                    || movement.getType() != MovementType.IN
+                    || !inMonth(movement, month)) {
+                continue;
+            }
+            Item item = items.get(movement.getItemId());
+            String name = item == null ? movement.getItemName() : item.getName();
+            int cost = movement.getUnitCostPrice() == null ? 0 : movement.getUnitCostPrice();
+            long amount = movement.getQuantityDelta().abs().multiply(BigDecimal.valueOf(cost)).longValue();
+            investedByItem.merge(movement.getItemId(), amount, Long::sum);
+            names.put(movement.getItemId(), name);
+        }
+        List<ShopInvestedLine> lines = new ArrayList<>();
+        for (Map.Entry<String, Long> entry : investedByItem.entrySet()) {
+            lines.add(new ShopInvestedLine(names.get(entry.getKey()), entry.getValue()));
+        }
+        return lines;
+    }
+
+    public synchronized ShopOverview shopOverview() {
+        Map<String, Item> items = new LinkedHashMap<>();
+        for (Item item : database.findAllIncludingDeleted()) {
+            if (item.getCatalog() == Catalog.SHOP && inCurrentGroup(item)) {
+                items.put(item.getId(), item);
+            }
+        }
+        long invested = 0;
+        long revenue = 0;
+        long cogs = 0;
+        long wasteCost = 0;
+        long consumeCost = 0;
+        for (StockMovement movement : database.findAllMovements()) {
+            if (movement.getCatalog() != Catalog.SHOP || !movementInCurrentGroup(movement)) {
+                continue;
+            }
+            Item item = items.get(movement.getItemId());
+            BigDecimal qty = movement.getQuantityDelta().abs();
+            int cost = movementCost(movement, item);
+            if (movement.getType() == MovementType.IN) {
+                invested += qty.multiply(BigDecimal.valueOf(cost)).longValue();
+            } else if (movement.getType() == MovementType.SELL) {
+                int sell = movement.getUnitSellPrice() == null ? 0 : movement.getUnitSellPrice();
+                revenue += qty.multiply(BigDecimal.valueOf(sell)).longValue();
+                cogs += qty.multiply(BigDecimal.valueOf(cost)).longValue();
+            } else if (movement.getType() == MovementType.DISCARD) {
+                wasteCost += qty.multiply(BigDecimal.valueOf(cost)).longValue();
+            } else if (movement.getType() == MovementType.CONSUME) {
+                consumeCost += qty.multiply(BigDecimal.valueOf(cost)).longValue();
+            }
+        }
+        long profit = revenue - cogs - wasteCost;
+        return new ShopOverview(invested, revenue, cogs, wasteCost, consumeCost, profit, profit - consumeCost);
+    }
+
     public synchronized List<Item> soon(LocalDate today) {
         return alerts(today, ExpiryStatus.SOON);
     }
@@ -434,7 +603,7 @@ public final class ItemStore implements AutoCloseable {
     private void syncShopping(Item item) {
         if (item.belowOrAtThreshold()) {
             if (!database.hasActiveShoppingForItem(item.getId())) {
-                database.insertShopping(new ShoppingItem(item.getId(), item.suggestedBuyQty()));
+                database.insertShopping(new ShoppingItem(item.getId(), item.suggestedBuyQty(unitFractional(item.getUnit()))));
             }
             return;
         }
@@ -476,5 +645,98 @@ public final class ItemStore implements AutoCloseable {
 
     private boolean movementInCurrentGroup(StockMovement movement) {
         return TenantGroups.itemInCurrentGroup(movement.getGroupId(), movement.getCatalog());
+    }
+
+    private static int movementCost(StockMovement movement, Item item) {
+        if (movement.getUnitCostPrice() != null) {
+            return movement.getUnitCostPrice();
+        }
+        return item == null ? 0 : item.getCostPrice();
+    }
+
+    private boolean unitFractional(String unit) {
+        String groupId = ActorContext.groupId();
+        if (groupId != null && !groupId.isBlank()) {
+            ensureDefaultLookups(groupId);
+            return database.findLookups(groupId).stream()
+                    .filter(value -> value.kind() == LookupKind.UNIT && value.code().equals(unit))
+                    .findFirst()
+                    .map(LookupValue::fractional)
+                    .orElse(ItemUnit.G.name().equals(unit) || ItemUnit.ML.name().equals(unit));
+        }
+        return ItemUnit.G.name().equals(unit) || ItemUnit.ML.name().equals(unit);
+    }
+
+    private LookupValue requireOwnedLookup(String id) {
+        LookupValue value = database.findLookupById(id)
+                .orElseThrow(() -> new IllegalArgumentException(Messages.get("error.lookup.notFound")));
+        if (!requireGroupId().equals(value.groupId())) {
+            throw new IllegalArgumentException(Messages.get("error.lookup.notFound"));
+        }
+        return value;
+    }
+
+    private static String requireGroupId() {
+        String groupId = ActorContext.groupId();
+        if (groupId == null || groupId.isBlank()) {
+            throw new IllegalArgumentException(Messages.get("error.group.notFound"));
+        }
+        return groupId;
+    }
+
+    private static String fieldOf(LookupKind kind) {
+        return switch (kind) {
+            case CATEGORY -> Messages.get("field.category");
+            case LOCATION -> Messages.get("field.location");
+            case UNIT -> Messages.get("field.unit");
+        };
+    }
+
+    private static String fallbackLabel(LookupKind kind, String code) {
+        if (code == null) {
+            return "";
+        }
+        String key = switch (kind) {
+            case CATEGORY -> "category." + code;
+            case LOCATION -> "location." + code;
+            case UNIT -> "unit." + code;
+        };
+        return Messages.has(key) ? Messages.get(key) : code;
+    }
+
+    private static String normalizeLookupLabel(String label) {
+        if (label == null || label.isBlank()) {
+            throw new IllegalArgumentException(Messages.get("error.lookup.label.blank"));
+        }
+        String trimmed = label.trim();
+        if (trimmed.length() > 40) {
+            throw new IllegalArgumentException(Messages.get("error.lookup.label.tooLong"));
+        }
+        return trimmed;
+    }
+
+    private static String uniqueCode(List<LookupValue> current, String label) {
+        String base = slug(label);
+        if (base.isBlank()) {
+            base = "V_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        }
+        String candidate = base;
+        int suffix = 2;
+        while (codeTaken(current, candidate)) {
+            candidate = base + "_" + suffix;
+            suffix++;
+        }
+        return candidate;
+    }
+
+    private static boolean codeTaken(List<LookupValue> current, String code) {
+        return current.stream().anyMatch(value -> value.code().equals(code));
+    }
+
+    private static String slug(String label) {
+        String decomposed = Normalizer.normalize(label, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        decomposed = decomposed.replace('đ', 'd').replace('Đ', 'D');
+        String slug = decomposed.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
+        return slug.replaceAll("^_+|_+$", "");
     }
 }

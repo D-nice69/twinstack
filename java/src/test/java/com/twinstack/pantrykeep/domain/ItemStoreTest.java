@@ -287,7 +287,7 @@ class ItemStoreTest {
         assertEquals("Sữa tươi", rows.get(0).getItemName());
         assertEquals(1, rows.get(0).getDiscardCount());
         assertEquals(0, rows.get(0).getDiscardedQty().compareTo(new BigDecimal("2")));
-        assertEquals(ItemUnit.HOP, rows.get(0).getUnit());
+        assertEquals("HOP", rows.get(0).getUnit());
     }
 
     @Test
@@ -407,6 +407,85 @@ class ItemStoreTest {
         assertEquals(0, rows.get(0).soldQty().compareTo(BigDecimal.ONE));
         assertEquals(12000, rows.get(0).revenue());
         assertEquals(9000, rows.get(0).cogs());
+        assertEquals(18000, store.shopMonthInvested(YearMonth.now(ZONE)));
+    }
+
+    @Test
+    void shopInvestedUsesInboundCostSnapshot() {
+        ActorContext.set("shop.admin@local", Catalog.SHOP);
+        Item milk = Item.shop(
+                "Sữa tươi",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                new BigDecimal("2"),
+                BigDecimal.ONE,
+                today.plusDays(10),
+                null,
+                9000,
+                12000);
+        store.add(milk);
+        store.update(milk.getId(), Item.shop(
+                "Sữa tươi",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                milk.getQuantity(),
+                BigDecimal.ONE,
+                today.plusDays(10),
+                null,
+                1000,
+                12000));
+        store.receive(milk.getId(), BigDecimal.ONE, "Nhập thêm");
+
+        assertEquals(19000, store.shopMonthInvested(YearMonth.now(ZONE)));
+        List<StockMovement> inbound = movements(MovementType.IN);
+        assertEquals(2, inbound.size());
+        assertEquals(1000, inbound.get(0).getUnitCostPrice());
+        assertEquals(9000, inbound.get(1).getUnitCostPrice());
+    }
+
+    @Test
+    void shopOverviewProfitSubtractsWasteThenConsume() {
+        ActorContext.set("shop.admin@local", Catalog.SHOP);
+        Item milk = Item.shop(
+                "Sữa tổng",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                new BigDecimal("5"),
+                BigDecimal.ONE,
+                today.plusDays(10),
+                null,
+                9000,
+                12000);
+        store.add(milk);
+        store.sell(milk.getId(), BigDecimal.ONE);
+        store.waste(milk.getId(), BigDecimal.ONE, "Đổ");
+        store.consume(milk.getId(), BigDecimal.ONE, "Pha");
+        store.update(milk.getId(), Item.shop(
+                "Sữa tổng",
+                ItemCategory.DO_UONG,
+                ItemLocation.TU_LANH,
+                ItemUnit.HOP,
+                new BigDecimal("2"),
+                BigDecimal.ONE,
+                today.plusDays(10),
+                null,
+                1000,
+                12000));
+
+        assertEquals(9000, movements(MovementType.DISCARD).get(0).getUnitCostPrice());
+        assertEquals(9000, movements(MovementType.CONSUME).get(0).getUnitCostPrice());
+
+        ShopOverview overview = store.shopOverview();
+        assertEquals(45000, overview.invested());
+        assertEquals(12000, overview.revenue());
+        assertEquals(9000, overview.cogs());
+        assertEquals(9000, overview.wasteCost());
+        assertEquals(9000, overview.consumeCost());
+        assertEquals(-6000, overview.profit());
+        assertEquals(-15000, overview.salesProfit());
     }
 
     @Test

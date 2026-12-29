@@ -4,18 +4,20 @@ import { api, errorMessage } from "../api";
 import { isShop, useAuth } from "../auth";
 import { Alert } from "../components/Alert";
 import { formatDate, parseDecimal, parseVnd, uiDateToIso } from "../format";
-import { label, t } from "../i18n";
-import { CATEGORIES, LOCATIONS, UNITS, type Item } from "../types";
+import { t } from "../i18n";
+import { useLookups } from "../lookups";
+import { type Item } from "../types";
 
 export function ItemEditPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const shop = isShop(useAuth().user);
+  const { lookups } = useLookups();
   const [item, setItem] = useState<Item | null>(null);
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("THUC_PHAM");
-  const [location, setLocation] = useState<(typeof LOCATIONS)[number]>("TU_LANH");
-  const [unit, setUnit] = useState<(typeof UNITS)[number]>("HOP");
+  const [category, setCategory] = useState("THUC_PHAM");
+  const [location, setLocation] = useState("TU_LANH");
+  const [unit, setUnit] = useState("HOP");
   const [threshold, setThreshold] = useState("");
   const [expiry, setExpiry] = useState("");
   const [costPrice, setCostPrice] = useState("");
@@ -32,9 +34,9 @@ export function ItemEditPage() {
       .then((body) => {
         setItem(body);
         setName(body.name);
-        setCategory(body.category as (typeof CATEGORIES)[number]);
-        setLocation(body.location as (typeof LOCATIONS)[number]);
-        setUnit(body.unit as (typeof UNITS)[number]);
+        setCategory(body.category);
+        setLocation(body.location);
+        setUnit(body.unit);
         setThreshold(String(body.reorderThreshold));
         setExpiry(body.expiryDate ? formatDate(body.expiryDate) : "");
         setCostPrice(String(body.costPrice ?? 0));
@@ -114,30 +116,30 @@ export function ItemEditPage() {
           </div>
           <div>
             <label htmlFor="category">{t("itemForm.category")}</label>
-            <select id="category" value={category} onChange={(event) => setCategory(event.target.value as typeof category)}>
-              {CATEGORIES.map((code) => (
-                <option key={code} value={code}>
-                  {label("category", code)}
+            <select id="category" value={category} onChange={(event) => setCategory(event.target.value)}>
+              {lookups.categories.map((row) => (
+                <option key={row.code} value={row.code}>
+                  {row.label}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label htmlFor="location">{t("itemForm.location")}</label>
-            <select id="location" value={location} onChange={(event) => setLocation(event.target.value as typeof location)}>
-              {LOCATIONS.map((code) => (
-                <option key={code} value={code}>
-                  {label("location", code)}
+            <select id="location" value={location} onChange={(event) => setLocation(event.target.value)}>
+              {lookups.locations.map((row) => (
+                <option key={row.code} value={row.code}>
+                  {row.label}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label htmlFor="unit">{t("itemForm.unit")}</label>
-            <select id="unit" value={unit} onChange={(event) => setUnit(event.target.value as typeof unit)}>
-              {UNITS.map((code) => (
-                <option key={code} value={code}>
-                  {label("unit", code)}
+            <select id="unit" value={unit} onChange={(event) => setUnit(event.target.value)}>
+              {lookups.units.map((row) => (
+                <option key={row.code} value={row.code}>
+                  {row.label}
                 </option>
               ))}
             </select>

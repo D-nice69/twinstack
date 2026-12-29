@@ -40,14 +40,16 @@ export function AppLayout() {
   const superAdmin = isSuperAdmin(user);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [navReady, setNavReady] = useState(false);
-  const links: { to: string; key: "nav.dashboard" | "nav.items" | "nav.expiry" | "nav.shopping" | "nav.reports" | "nav.members" | "nav.groups" | "nav.account" | "nav.help"; icon: NavIconName; visible: boolean }[] = [
+  const links: { to: string; key: "nav.dashboard" | "nav.items" | "nav.expiry" | "nav.shopping" | "nav.reports" | "nav.overview" | "nav.members" | "nav.lookups" | "nav.groups" | "nav.account" | "nav.help"; icon: NavIconName; visible: boolean }[] = [
     { to: "/groups", key: "nav.groups", icon: "groups", visible: superAdmin },
     { to: "/dashboard", key: "nav.dashboard", icon: "dashboard", visible: !superAdmin },
     { to: "/items", key: "nav.items", icon: "items", visible: !superAdmin },
     { to: "/expiry", key: "nav.expiry", icon: "expiry", visible: !superAdmin },
     { to: "/shopping", key: "nav.shopping", icon: "shopping", visible: !superAdmin },
     { to: "/reports", key: "nav.reports", icon: "reports", visible: reports && !superAdmin },
+    { to: "/reports/overview", key: "nav.overview", icon: "reports", visible: shop && reports && !superAdmin },
     { to: "/members", key: "nav.members", icon: "members", visible: manager },
+    { to: "/lookups", key: "nav.lookups", icon: "lookups", visible: manager },
     { to: "/account", key: "nav.account", icon: "account", visible: true },
     { to: "/help", key: "nav.help", icon: "help", visible: !superAdmin },
   ];
@@ -138,6 +140,7 @@ export function AppLayout() {
               <NavLink
                 key={link.to}
                 to={link.to}
+                end
                 title={t(link.key)}
                 className={({ isActive }) => (isActive ? "active" : undefined)}
                 onClick={closeOnMobile}

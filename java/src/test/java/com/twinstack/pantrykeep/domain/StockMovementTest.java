@@ -19,7 +19,7 @@ class StockMovementTest {
 
         assertEquals(milk.getId(), movement.getItemId());
         assertEquals("Sữa tươi", movement.getItemName());
-        assertEquals(ItemUnit.HOP, movement.getUnit());
+        assertEquals("HOP", movement.getUnit());
         assertEquals("Pha cafe", movement.getReason());
         assertEquals(StockMovement.CONSOLE_ACTOR, movement.getCreatedBy());
     }

@@ -7,5 +7,8 @@ public final class TenantBootstrap {
     public static void ensure(UserStore users, ItemStore items) {
         users.ensureSeedGroups();
         items.backfillMissingGroups(ActorContext.seedHouseholdGroupId(), ActorContext.seedShopGroupId());
+        for (PantryGroup group : users.allGroups()) {
+            items.ensureDefaultLookups(group.getId());
+        }
     }
 }

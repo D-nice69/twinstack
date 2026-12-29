@@ -1,5 +1,5 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
-import { canSeeReports, isManager, isShopAdmin, isSuperAdmin, useAuth } from "./auth";
+import { Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
+import { canSeeReports, isManager, isShop, isShopAdmin, isSuperAdmin, useAuth } from "./auth";
 import { AppLayout } from "./layout/AppLayout";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ExpiryPage } from "./pages/ExpiryPage";
@@ -9,12 +9,13 @@ import { ItemsPage } from "./pages/ItemsPage";
 import { AccountPage } from "./pages/AccountPage";
 import { GroupsPage } from "./pages/GroupsPage";
 import { HelpPage } from "./pages/HelpPage";
+import { LookupsPage } from "./pages/LookupsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/MembersPage";
+import { OverviewReportsPage } from "./pages/OverviewReportsPage";
 import { PendingPage } from "./pages/PendingPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { ShoppingPage } from "./pages/ShoppingPage";
-import { SellPage } from "./pages/SellPage";
 import { StockPage } from "./pages/StockPage";
 import { t } from "./i18n";
 
@@ -85,6 +86,14 @@ function RequireReports() {
   return <Outlet />;
 }
 
+function RequireShopReports() {
+  const { user } = useAuth();
+  if (!isShop(user) || !canSeeReports(user)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <Outlet />;
+}
+
 function RequireShopAdmin() {
   const { user } = useAuth();
   if (!isShopAdmin(user)) {
@@ -129,14 +138,18 @@ export default function App() {
             <Route element={<RequireReports />}>
               <Route path="/reports" element={<ReportsPage />} />
             </Route>
+            <Route element={<RequireShopReports />}>
+              <Route path="/reports/overview" element={<OverviewReportsPage />} />
+            </Route>
             <Route element={<RequireManager />}>
               <Route path="/items/new" element={<ItemNewPage />} />
               <Route path="/items/:id/edit" element={<ItemEditPage />} />
               <Route path="/items/:id/stock" element={<StockPage />} />
               <Route path="/members" element={<MembersPage />} />
+              <Route path="/lookups" element={<LookupsPage />} />
             </Route>
             <Route element={<RequireShopAdmin />}>
-              <Route path="/items/:id/sell" element={<SellPage />} />
+              <Route path="/items/:id/sell" element={<SellToStockRedirect />} />
             </Route>
           </Route>
           <Route path="/account" element={<AccountPage />} />
@@ -145,6 +158,11 @@ export default function App() {
       </Route>
     </Routes>
   );
+}
+
+function SellToStockRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/items/${id}/stock?type=SELL`} replace />;
 }
 
 function HomeRedirect() {

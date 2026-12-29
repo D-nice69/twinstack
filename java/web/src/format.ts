@@ -1,4 +1,5 @@
-import { label, t } from "./i18n";
+import { t } from "./i18n";
+import { lookupLabel } from "./lookups";
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) {
@@ -28,7 +29,7 @@ export function formatNumber(value: number): string {
 }
 
 export function formatQty(value: number, unit: string): string {
-  return `${formatNumber(value)} ${label("unit", unit)}`;
+  return `${formatNumber(value)} ${lookupLabel("unit", unit)}`;
 }
 
 export function formatVnd(value: number): string {

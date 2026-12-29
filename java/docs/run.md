@@ -114,7 +114,7 @@ Tất cả nằm trong `src/main/resources/application.properties`.
 
 ## 3. Màn hình web
 
-Chưa đăng nhập: `/login`. Super admin vào `/groups` để tạo chủ hộ / admin shop và khóa chủ. Mỗi hộ / shop chỉ thấy kho và thành viên của nhóm mình. Chủ hộ thấy menu: Dashboard · Kho · Hạn dùng · Đi chợ · Báo cáo · Thành viên · Tài khoản · Hướng dẫn. Thành viên không thấy Báo cáo / Thành viên, không Thêm/Sửa/Xóa món. UI: [http://localhost:5173](http://localhost:5173).
+Chưa đăng nhập: `/login`. Super admin vào `/groups` để tạo chủ hộ / admin shop và khóa chủ. Mỗi hộ / shop chỉ thấy kho và thành viên của nhóm mình. Chủ hộ thấy menu: Dashboard · Kho · Hạn dùng · Đi chợ · Báo cáo · Thành viên · Danh mục · Tài khoản · Hướng dẫn. Thành viên không thấy Báo cáo / Thành viên / Danh mục, không Thêm/Sửa/Xóa món. UI: [http://localhost:5173](http://localhost:5173).
 
 | Màn hình | URL React | Làm gì |
 |----------|-----------|--------|
@@ -122,15 +122,17 @@ Chưa đăng nhập: `/login`. Super admin vào `/groups` để tạo chủ hộ
 | Nhóm | `/groups` | Super admin tạo chủ hộ / admin shop, xem nhóm, khóa / mở khóa chủ |
 | Chờ gán vai | `/pending` | tài khoản cũ PENDING nếu còn trong DB |
 | Dashboard | `/dashboard` (`/` tự chuyển tới) | 3 thẻ: Sắp hết hạn / Đã hết hạn / Cần đi chợ, bảng cảnh báo hạn |
-| Kho | `/items` | danh sách món, lọc theo tên (LIKE), vị trí và hạn; phân trang; Chủ hộ Sửa / Xóa |
+| Kho | `/items` | danh sách món, lọc theo tên (LIKE), vị trí và hạn; phân trang; Chủ hộ / Admin shop Sửa / Xóa / Điều chỉnh |
 | Thêm món | `/items/new` | form tên, nhóm, vị trí, đơn vị, số lượng, ngưỡng, hạn, ghi chú (Chủ hộ) |
 | Sửa món | `/items/{id}/edit` | sửa thông tin món, không đổi tồn (Chủ hộ) |
-| Điều chỉnh tồn | `/items/{id}/stock` | Tiêu dùng / Nhập thêm / Kiểm kê / Bỏ hết hạn (Chủ hộ) |
+| Điều chỉnh tồn | `/items/{id}/stock` | Hộ: Tiêu dùng / Nhập thêm / Kiểm kê / Bỏ hết hạn. Shop: thêm loại Bán (Admin shop). `/items/{id}/sell` chuyển tới đây với loại Bán |
 | Hạn dùng | `/expiry` | 2 bảng: sắp hết hạn (3 ngày), đã hết hạn + nút Bỏ hết hạn (Chủ hộ); lọc tên LIKE và phân trang |
 | Đi chợ | `/shopping` | Thành viên tick Đã mua; Chủ hộ thêm tay + Nhập kho; lọc tên LIKE và phân trang |
-| Báo cáo | `/reports?month=12/2026` | hao hụt (bỏ hết hạn) theo tháng (Chủ hộ); lọc tên LIKE và phân trang |
+| Báo cáo | `/reports?month=12/2026` | Hộ: hao hụt theo tháng. Shop: doanh thu, giá vốn hàng bán, tổng vốn đầu tư (nhập hàng × giá vốn lúc nhập). Lọc tên LIKE và phân trang |
+| Báo cáo tổng | `/reports/overview` | Shop: từ đầu đến hiện tại — vốn, doanh thu, giá vốn hàng bán, hao hụt, tự tiêu dùng, lãi (trừ hao hụt), lãi bán hàng (trừ thêm tự tiêu dùng). Admin shop và Thành viên shop |
 | Tài khoản | `/account` | đổi mật khẩu của chính mình (cần mật khẩu hiện tại) |
 | Thành viên | `/members` | thêm / sửa thành viên, gán vai, khóa / mở khóa (Chủ hộ). Lọc theo tên LIKE và phân trang. Chủ hộ đổi được mật khẩu thành viên. Không đổi vai hay email `admin@local` |
+| Danh mục | `/lookups` | Chủ hộ / Admin shop thêm, đổi tên, xóa Nhóm / Vị trí / Đơn vị của nhóm mình. Giá trị mặc định được seed sẵn. Không xóa được giá trị đang gắn với món |
 | Hướng dẫn | `/help` | giải thích PantryKeep dùng để làm gì, ví dụ dùng trong nhà, link tới từng màn |
 | API dashboard | `http://localhost:8080/api/v1/dashboard` | JSON thẻ + cảnh báo; cần cookie phiên |
 | Health | `/actuator/health` | `UP` khi app chạy |

@@ -1,21 +1,33 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, errorMessage } from "../api";
+import { isShopAdmin, useAuth } from "../auth";
 import { Alert } from "../components/Alert";
 import { Badge } from "../components/Badge";
-import { formatDate, formatQty, parseDecimal, uiDateToIso } from "../format";
+import { formatDate, formatQty, formatVnd, parseDecimal, uiDateToIso } from "../format";
 import { label, t } from "../i18n";
 import { MOVEMENTS, type Item } from "../types";
+
+type StockType = (typeof MOVEMENTS)[number] | "SELL";
+
+function initialType(preset: string | null, shopAdmin: boolean): StockType {
+  if (preset === "DISCARD") {
+    return "DISCARD";
+  }
+  if (preset === "SELL" && shopAdmin) {
+    return "SELL";
+  }
+  return "CONSUME";
+}
 
 export function StockPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const shopAdmin = isShopAdmin(useAuth().user);
   const preset = params.get("type");
   const [item, setItem] = useState<Item | null>(null);
-  const [type, setType] = useState<(typeof MOVEMENTS)[number]>(
-    preset === "DISCARD" ? "DISCARD" : "CONSUME",
-  );
+  const [type, setType] = useState<StockType>(() => initialType(preset, shopAdmin));
   const [amount, setAmount] = useState("");
   const [expiry, setExpiry] = useState("");
   const [reason, setReason] = useState("");
@@ -35,6 +47,9 @@ export function StockPage() {
           setExpiry(
             body.expiryStatus === "EXPIRED" ? "" : body.expiryDate ? formatDate(body.expiryDate) : "",
           );
+          if (preset === "SELL" && (body.catalog !== "SHOP" || !shopAdmin)) {
+            setType("CONSUME");
+          }
         }
       })
       .catch((err: unknown) => {
@@ -45,7 +60,7 @@ export function StockPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, preset, shopAdmin]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -53,6 +68,27 @@ export function StockPage() {
       return;
     }
     const parsed = parseDecimal(amount);
+    if (type === "SELL") {
+      if (parsed === null) {
+        setError(t("stock.amountRequired"));
+        return;
+      }
+      if (Number.isNaN(parsed)) {
+        setError(t("stock.amountInvalid"));
+        return;
+      }
+      setSaving(true);
+      setError(null);
+      try {
+        await api(`/items/${id}/sell`, { method: "POST", body: JSON.stringify({ amount: parsed }) });
+        navigate("/items");
+      } catch (err) {
+        setError(errorMessage(err));
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     const body: Record<string, unknown> = {
       type,
       reason: reason.trim() ? reason.trim() : null,
@@ -114,6 +150,11 @@ export function StockPage() {
   }
 
   const shop = item.catalog === "SHOP";
+  const canSell = shop && shopAdmin;
+  const selling = type === "SELL" && canSell;
+  const types: StockType[] = canSell ? [...MOVEMENTS, "SELL"] : [...MOVEMENTS];
+  const qty = parseDecimal(amount);
+  const total = qty && !Number.isNaN(qty) ? qty * (item.sellPrice ?? 0) : 0;
 
   return (
     <>
@@ -126,9 +167,16 @@ export function StockPage() {
           {t("stock.expiry")} <span>{formatDate(item.expiryDate)}</span>{" "}
           <Badge status={item.expiryStatus} />
         </p>
+        {selling ? (
+          <p className="muted">
+            {t("sell.price", { price: formatVnd(item.sellPrice ?? 0) })}
+            {" · "}
+            {t("sell.cost", { price: formatVnd(item.costPrice ?? 0) })}
+          </p>
+        ) : null}
         <label>{t("stock.type")}</label>
         <div className="choices">
-          {MOVEMENTS.map((code) => (
+          {types.map((code) => (
             <label key={code}>
               <input
                 type="radio"
@@ -141,7 +189,7 @@ export function StockPage() {
             </label>
           ))}
         </div>
-        <label htmlFor="amount">{shop ? t("stock.amountShop") : t("stock.amount")}</label>
+        <label htmlFor="amount">{selling ? t("stock.amountSell") : shop ? t("stock.amountShop") : t("stock.amount")}</label>
         <input
           id="amount"
           inputMode="decimal"
@@ -149,6 +197,7 @@ export function StockPage() {
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
         />
+        {selling ? <p className="muted">{t("sell.total", { total: formatVnd(total) })}</p> : null}
         {type === "IN" ? (
           <>
             <label htmlFor="expiry">{t("stock.expiryNew")}</label>
@@ -160,23 +209,27 @@ export function StockPage() {
             />
           </>
         ) : null}
-        <label htmlFor="reason">{t("stock.reason")}</label>
-        <input
-          id="reason"
-          maxLength={200}
-          placeholder={t("stock.reasonPlaceholder")}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        />
-        <label className="choices">
-          <span>
-            <input type="checkbox" checked={confirm} onChange={(event) => setConfirm(event.target.checked)} />
-            {shop ? t("stock.confirmWaste") : t("stock.confirm")}
-          </span>
-        </label>
+        {selling ? null : (
+          <>
+            <label htmlFor="reason">{t("stock.reason")}</label>
+            <input
+              id="reason"
+              maxLength={200}
+              placeholder={t("stock.reasonPlaceholder")}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+            <label className="choices">
+              <span>
+                <input type="checkbox" checked={confirm} onChange={(event) => setConfirm(event.target.checked)} />
+                {shop ? t("stock.confirmWaste") : t("stock.confirm")}
+              </span>
+            </label>
+          </>
+        )}
         <div className="form-actions">
           <button className="btn btn-primary" type="submit" disabled={saving}>
-            {saving ? t("common.saving") : t("stock.save")}
+            {saving ? t("common.saving") : selling ? t("sell.save") : t("stock.save")}
           </button>
           <Link className="btn btn-ghost btn-small" to="/items">
             {t("common.cancel")}

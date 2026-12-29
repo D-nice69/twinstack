@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -118,11 +120,114 @@ class ApiShopTest {
                                 """))
                 .andExpect(status().isOk());
 
-        mvc.perform(get("/api/v1/reports/shop-month").session(shop))
+        mvc.perform(get("/api/v1/reports/shop-month").session(shop).param("name", "Sữa shop"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lines[0].soldQty").value(1))
                 .andExpect(jsonPath("$.lines[0].revenue").value(12000))
-                .andExpect(jsonPath("$.lines[0].cogs").value(9000));
+                .andExpect(jsonPath("$.lines[0].cogs").value(9000))
+                .andExpect(jsonPath("$.totals.invested").value(0));
+    }
+
+    @Test
+    void shopMonthInvestedCountsInboundAtSnapshotCost() throws Exception {
+        MockHttpSession shop = login("shop.admin@local", "Shop@local1");
+        MvcResult created = mvc.perform(post("/api/v1/items")
+                        .session(shop)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Sữa vốn","category":"DO_UONG","location":"TU_LANH","unit":"HOP",
+                                 "quantity":2,"reorderThreshold":1,"costPrice":9000,"sellPrice":12000}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String id = created.getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+
+        mvc.perform(put("/api/v1/items/" + id)
+                        .session(shop)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Sữa vốn","category":"DO_UONG","location":"TU_LANH","unit":"HOP",
+                                 "quantity":2,"reorderThreshold":1,"costPrice":1000,"sellPrice":12000}
+                                """))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/v1/items/" + id + "/stock")
+                        .session(shop)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"IN\",\"amount\":1,\"reason\":\"Nhập thêm\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/reports/shop-month").session(shop).param("name", "Sữa vốn"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totals.invested").value(19000));
+        mvc.perform(get("/api/v1/reports/shop-month").session(shop).param("name", "không-khớp"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totals.invested").value(0));
+    }
+
+    @Test
+    void shopOverviewSubtractsWasteAndConsumeFromProfit() throws Exception {
+        MockHttpSession shop = login("shop.admin@local", "Shop@local1");
+        long investedBefore = overviewLong(shop, "invested");
+        long revenueBefore = overviewLong(shop, "revenue");
+        long cogsBefore = overviewLong(shop, "cogs");
+        long wasteBefore = overviewLong(shop, "wasteCost");
+        long consumeBefore = overviewLong(shop, "consumeCost");
+        long profitBefore = overviewLong(shop, "profit");
+        long salesBefore = overviewLong(shop, "salesProfit");
+
+        MvcResult created = mvc.perform(post("/api/v1/items")
+                        .session(shop)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Sữa tổng API","category":"DO_UONG","location":"TU_LANH","unit":"HOP",
+                                 "quantity":5,"reorderThreshold":1,"costPrice":9000,"sellPrice":12000}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String id = created.getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+
+        mvc.perform(post("/api/v1/items/" + id + "/sell")
+                        .session(shop)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":1}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/items/" + id + "/stock")
+                        .session(shop)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"DISCARD\",\"amount\":1,\"reason\":\"Đổ\",\"confirm\":true}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/items/" + id + "/stock")
+                        .session(shop)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"CONSUME\",\"amount\":1,\"reason\":\"Pha\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/v1/items/" + id)
+                        .session(shop)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Sữa tổng API","category":"DO_UONG","location":"TU_LANH","unit":"HOP",
+                                 "quantity":2,"reorderThreshold":1,"costPrice":1000,"sellPrice":12000}
+                                """))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/reports/shop-overview").session(shop))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.invested").value(investedBefore + 45000))
+                .andExpect(jsonPath("$.revenue").value(revenueBefore + 12000))
+                .andExpect(jsonPath("$.cogs").value(cogsBefore + 9000))
+                .andExpect(jsonPath("$.wasteCost").value(wasteBefore + 9000))
+                .andExpect(jsonPath("$.consumeCost").value(consumeBefore + 9000))
+                .andExpect(jsonPath("$.profit").value(profitBefore - 6000))
+                .andExpect(jsonPath("$.salesProfit").value(salesBefore - 15000));
     }
 
     @Test
@@ -135,6 +240,8 @@ class ApiShopTest {
                         .content("{\"amount\":1}"))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/reports/shop-month").session(owner))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/reports/shop-overview").session(owner))
                 .andExpect(status().isForbidden());
     }
 
@@ -153,6 +260,8 @@ class ApiShopTest {
                         .content("{\"amount\":1}"))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/reports/shop-month").session(session))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/reports/shop-overview").session(session))
                 .andExpect(status().isOk());
     }
 
@@ -229,5 +338,18 @@ class ApiShopTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return (MockHttpSession) result.getRequest().getSession();
+    }
+
+    private long overviewLong(MockHttpSession session, String field) throws Exception {
+        String body = mvc.perform(get("/api/v1/reports/shop-overview").session(session))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        Matcher matcher = Pattern.compile("\"" + field + "\":(-?\\d+)").matcher(body);
+        if (!matcher.find()) {
+            throw new AssertionError("missing " + field + " in " + body);
+        }
+        return Long.parseLong(matcher.group(1));
     }
 }
