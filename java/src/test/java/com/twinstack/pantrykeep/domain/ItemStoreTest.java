@@ -88,7 +88,7 @@ class ItemStoreTest {
 
     @Test
     void consumeLowersStockRecordsMovementAndOpensShopping() {
-        Item milk = milk("2", "1", today.plusDays(10));
+        Item milk = milk("2", "2", today.plusDays(10));
         store.add(milk);
 
         Item updated = store.consume(milk.getId(), BigDecimal.ONE, "Pha cafe");
@@ -134,14 +134,33 @@ class ItemStoreTest {
 
     @Test
     void receiveAboveThresholdClosesOpenLine() {
-        Item milk = milk("1", "1", null);
+        Item milk = milk("0", "1", null);
         store.add(milk);
         assertEquals(1, store.shoppingList().size());
 
         store.receive(milk.getId(), new BigDecimal("2"), null);
 
         assertTrue(store.shoppingList().isEmpty());
-        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(new BigDecimal("3")));
+        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(new BigDecimal("2")));
+    }
+
+    @Test
+    void equalStockAndThresholdDoesNotOpenShopping() {
+        store.add(milk("1", "1", null));
+
+        assertTrue(store.shoppingList().isEmpty());
+    }
+
+    @Test
+    void reachingThresholdClosesOpenShopping() {
+        Item milk = milk("0", "1", null);
+        store.add(milk);
+        assertEquals(1, store.shoppingList().size());
+
+        store.receive(milk.getId(), BigDecimal.ONE, null);
+
+        assertTrue(store.shoppingList().isEmpty());
+        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(BigDecimal.ONE));
     }
 
     @Test
@@ -198,14 +217,14 @@ class ItemStoreTest {
 
     @Test
     void tickPurchasedDoesNotChangeStockAndCanBeUndone() {
-        Item milk = milk("1", "1", null);
+        Item milk = milk("0", "1", null);
         store.add(milk);
         ShoppingItem line = store.shoppingList().get(0);
 
         store.markPurchased(line.getId(), true);
 
         assertEquals(ShoppingStatus.PURCHASED, store.shoppingList().get(0).getStatus());
-        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(BigDecimal.ONE));
+        assertEquals(0, store.requireItem(milk.getId()).getQuantity().compareTo(BigDecimal.ZERO));
 
         store.markPurchased(line.getId(), false);
 
@@ -214,7 +233,7 @@ class ItemStoreTest {
 
     @Test
     void receivePurchasedRequiresTick() {
-        Item milk = milk("1", "1", null);
+        Item milk = milk("0", "1", null);
         store.add(milk);
         ShoppingItem line = store.shoppingList().get(0);
 
@@ -227,7 +246,7 @@ class ItemStoreTest {
 
     @Test
     void receivePurchasedRejectsZero() {
-        Item milk = milk("1", "1", null);
+        Item milk = milk("0", "1", null);
         store.add(milk);
         ShoppingItem line = store.shoppingList().get(0);
         store.markPurchased(line.getId(), true);
@@ -261,14 +280,14 @@ class ItemStoreTest {
 
     @Test
     void receivePurchasedAddsStockRecordsInAndRemovesLine() {
-        Item milk = milk("1", "1", null);
+        Item milk = milk("0", "1", null);
         store.add(milk);
         ShoppingItem line = store.shoppingList().get(0);
         store.markPurchased(line.getId(), true);
 
         Item updated = store.receivePurchased(line.getId(), new BigDecimal("2"));
 
-        assertEquals(0, updated.getQuantity().compareTo(new BigDecimal("3")));
+        assertEquals(0, updated.getQuantity().compareTo(new BigDecimal("2")));
         assertTrue(store.shoppingList().isEmpty());
         assertTrue(movements(MovementType.IN).stream()
                 .anyMatch(m -> "Nhập kho sau đi chợ".equals(m.getReason())));
@@ -500,7 +519,7 @@ class ItemStoreTest {
 
     @Test
     void dataSurvivesReopen() {
-        Item milk = milk("2", "1", null);
+        Item milk = milk("2", "2", null);
         store.add(milk);
         store.consume(milk.getId(), BigDecimal.ONE, null);
         store.close();

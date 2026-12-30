@@ -2,11 +2,11 @@
 
 ## Trạng thái
 
-**Chưa tạo tài nguyên nào trên AWS.** Code Terraform Java đã có trong [`java/infra/terraform/`](../java/infra/terraform/README.md). Chưa `apply`. BillCycle dùng thư mục riêng `csharp/infra/terraform/` khi làm C#.
+**Đã apply.** Bootstrap xong. Prod đã có S3, EC2 `t4g.micro`, Elastic IP, CloudFront và PantryKeep đang chạy. Vào app bằng HTTPS: `https://d1bp4t0ryh19a0.cloudfront.net`. BillCycle dùng thư mục riêng `csharp/infra/terraform/` khi làm C#.
 
 | Quyết định | Giá trị |
 |-----------|---------|
-| Tài khoản AWS | Tạo mới, gói Free (credit) |
+| Tài khoản AWS | Gói **Paid** (đã nâng từ Free). Credit còn lại kiểm tra Billing; ngày 29/12/2026 còn khoảng 140 USD |
 | Repo GitHub | Public — [D-nice69/twinstack](https://github.com/D-nice69/twinstack) |
 | Hạ tầng bằng code | Terraform ≥ 1.11 |
 | CI/CD | GitHub Actions — xem [`ci-cd.md`](ci-cd.md) |
@@ -14,24 +14,17 @@
 
 ---
 
-## 1. Free tier AWS hiện tại — đọc trước khi tạo tài khoản
+## 1. Gói tài khoản
 
-Tài khoản tạo từ **15/07/2025** trở đi:
+Tài khoản hiện là **Paid**. Không còn giới hạn 6 tháng của gói Free. Credit còn lại (nếu có) vẫn trừ vào hóa đơn; hết credit thì trừ thẻ.
 
-- Nhận **100 USD** credit khi đăng ký, thêm tối đa **100 USD** khi làm các hoạt động AWS gợi ý.
-- Gói Free dùng tối đa **6 tháng** hoặc tới khi hết credit, cái nào đến trước.
-- Hết gói Free mà không nâng lên Paid: AWS **tạm khóa tài khoản**, giữ dữ liệu **90 ngày**, sau đó xóa vĩnh viễn.
-- EC2 được dùng: `t3.micro`, `t3.small`, `t4g.micro`, `t4g.small`, `c7i-flex.large`, `m7i-flex.large` (kiểm tra lại trên Console vì danh sách có thể đổi).
+Vẫn chọn dịch vụ rẻ:
 
-Nguồn: [AWS Free Tier FAQ](https://aws.amazon.com/free/free-tier-faqs/), [EC2 Free Tier usage](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html).
+1. Giữ EC2 `t4g.micro`, không bật NAT Gateway / ALB / RDS.
+2. Có Budgets 1 USD và 5 USD.
+3. `terraform destroy` khi không dùng nữa.
 
-"Chỉ dùng free tier" ở project này nghĩa là:
-
-1. Chạy bằng credit trong 6 tháng.
-2. Chọn dịch vụ rẻ để credit không cạn sớm.
-3. Có cảnh báo ngân sách và `terraform destroy` để dọn sạch bất cứ lúc nào.
-
-Trước tháng thứ 6 phải quyết: nâng Paid (ước tính ~10 USD/tháng) hoặc destroy hết.
+Ước tính khi EC2 chạy 24/7: khoảng 10 USD/tháng.
 
 ---
 
@@ -99,8 +92,9 @@ Region đề xuất: `ap-southeast-1` (Singapore) — gần Việt Nam. CloudFro
 - **Root account**: bật MFA ngay khi tạo, không dùng root cho việc hằng ngày.
 - **OIDC trust policy** chỉ cho repo `D-nice69/twinstack`; quyền `apply`/deploy chỉ cho GitHub Environment `production` (nhánh `main`, cần duyệt tay).
 - **Không** commit `*.tfstate`, `*.tfvars` chứa bí mật, file `.terraform/`.
-- Security group EC2: chỉ cho CloudFront vào cổng app; **không** mở 22.
-- **Phase 5 chưa có đăng nhập**: ai có link cũng sửa được kho. Trước Phase 6 chỉ chạy bản demo, dữ liệu tự reset mỗi ngày. Mở public thật sau Phase 6.
+- Security group EC2: cổng 8080 chỉ CloudFront; cổng 80 mở tạm khi chưa CloudFront; **không** mở 22.
+- **Phase 6 đã có đăng nhập**. App public qua HTTPS trên CloudFront.
+- EC2 tự tắt lúc 23:00 giờ Việt Nam để giảm phí chạy máy. Không tự bật; start tay khi cần dùng. EBS và Elastic IP vẫn tính phí khi máy đã dừng.
 
 ---
 
@@ -130,20 +124,19 @@ java/infra/terraform/
 | Bước | Việc | Cần AWS | Trạng thái |
 |------|------|---------|-----------|
 | **A** | Git + GitHub + CI `mvn test` | Không | **Xong** — xem [`ci-cd.md`](ci-cd.md) |
-| **B** | Tạo tài khoản AWS; Terraform `bootstrap`; deploy thử mockup `java/docs/vi/mockups` lên S3 + CloudFront | Có | Code Terraform đã viết; chưa `apply` |
+| **B** | Tạo tài khoản AWS; Terraform `bootstrap`; deploy thử mockup `java/docs/vi/mockups` lên S3 + CloudFront | Có | Bootstrap đã apply. CloudFront đã bật sau khi AWS xác minh tài khoản |
 | **C** | Phase 5: Spring Boot API + React | Không | **Xong** — Java 25, Spring Boot 4.2.1, `/api/v1` + `/actuator/health`. UI React cổng 5173. Lên server cần `--server.address=0.0.0.0` (mặc định chỉ `127.0.0.1`) |
-| **D** | Terraform `envs/prod` (EC2 + CloudFront), `deploy.yml`, kiểm tra `/actuator/health` | Có | Code `envs/prod` đã viết; chưa `apply`; chưa có `deploy.yml` |
-| **E** | Phase 6 đăng nhập → public thật; backup SQLite lên S3 mỗi ngày | Có | Phase 6 xong. Cron backup đã nằm trong user-data EC2; chưa chạy trên AWS |
+| **D** | Terraform `envs/prod` (EC2 + CloudFront), `deploy.yml`, kiểm tra `/actuator/health` | Có | EC2 + CloudFront đã chạy PantryKeep. Health HTTPS ổn. Chưa có `deploy.yml` |
+| **E** | Phase 6 đăng nhập → public thật; backup SQLite lên S3 mỗi ngày | Có | Phase 6 xong. Cron backup đã nằm trong user-data EC2 |
 
 ### Checklist trước Bước B
 
-- [ ] Tạo tài khoản AWS mới (gói Free)
-- [ ] Bật MFA cho root
-- [ ] Tạo user quản trị qua IAM Identity Center, đăng nhập bằng user này
+- [x] Tạo tài khoản AWS; hiện gói Paid
+- [x] Bật MFA cho root
+- [x] IAM user `admin` + `aws login` (`aws sts get-caller-identity` chạy được)
 - [x] Cài `terraform` ≥ 1.11 trên máy học (Homebrew `hashicorp/tap/terraform`)
 - [x] Cài `aws` CLI v2 (Homebrew `awscli`)
-- [ ] `aws configure sso` và `aws sts get-caller-identity` chạy được
-- [ ] Chọn region `ap-southeast-1`
+- [x] Chọn region `ap-southeast-1`
 
 ---
 

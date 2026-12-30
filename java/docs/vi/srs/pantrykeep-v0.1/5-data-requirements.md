@@ -86,7 +86,7 @@ erDiagram
 | item.location | enum | — | — | `TU_LANH`, `TU_DONG`, `KE_BEP`, `KHO` | Vị trí |
 | item.unit | enum | — | — | `CAI`, `HOP`, `GOI`, `G`, `ML`, `LIT` | Đơn vị tồn |
 | item.quantity | decimal | 12,3 | ≥ 0 | 0–999999.999 | Tồn hiện tại |
-| item.reorderThreshold | decimal | 12,3 | ≥ 0 | cùng đơn vị với quantity | Khi quantity ≤ ngưỡng thì vào danh sách đi chợ |
+| item.reorderThreshold | decimal | 12,3 | ≥ 0 | cùng đơn vị với quantity | Khi quantity thấp hơn ngưỡng thì vào danh sách đi chợ |
 | item.expiryDate | date | 10 | `YYYY-MM-DD` lưu; UI `DD/MM/YYYY` | null hoặc ngày hợp lệ | Hạn dùng |
 | item.costPrice | int | — | VND nguyên | ≥ 0; null khi nhập = 0 | Giá vốn một đơn vị; hộ không hiện trên UI |
 | item.sellPrice | int | — | VND nguyên | ≥ 0; null khi nhập = 0 | Giá bán một đơn vị; hộ không hiện trên UI |

@@ -2,19 +2,16 @@
 
 Stack này chỉ dành cho PantryKeep. BillCycle nằm ở `csharp/infra/terraform/` khi làm C#.
 
-Chưa `apply` lên AWS. Làm sau khi:
+Bootstrap đã apply. Prod đã có EC2, CloudFront HTTPS và app PantryKeep. URL: `https://d1bp4t0ryh19a0.cloudfront.net`.
 
-1. Xóa access key đã lộ trên chat; không dùng access key lâu dài.
-2. Cài `aws` CLI v2, đăng nhập bằng IAM Identity Center (`aws configure sso`).
-3. `aws sts get-caller-identity` chạy được.
-4. Terraform ≥ 1.11.
+Đăng nhập máy học: `aws login` rồi `aws sts get-caller-identity`. Không dùng access key lâu dài.
 
 ## Cấu trúc
 
 ```text
 java/infra/terraform/
   bootstrap/     chạy tay 1 lần, state local: bucket state, OIDC GitHub, IAM role, Budgets
-  envs/prod/     S3 artifact + web, EC2 t4g.micro, CloudFront, backup SQLite
+  envs/prod/     S3 artifact + web, EC2 t4g.micro, CloudFront, backup SQLite, lịch tắt EC2 23:00
 ```
 
 ## Bootstrap
@@ -46,21 +43,30 @@ terraform plan
 terraform apply
 ```
 
-CloudFront:
+Khi `enable_cloudfront = false`:
 
-- `/` → S3 React (hoặc mockup HTML lúc bước B)
-- `/api/*` và `/actuator/*` → EC2:8080
-- Chỉ CloudFront vào cổng 8080; không mở 22
+- nginx trên EC2 cổng 80 phục vụ React và proxy `/api`, `/actuator` sang Spring
+- Security group mở 80 tạm; cổng 8080 vẫn chỉ CloudFront
+- URL: `terraform output -raw app_url`
+
+Mặc định hiện tại (`enable_cloudfront = true`, `enable_direct_http = false`):
+
+- `/` → S3 React
+- `/api/*`, `/actuator/*`, `/oauth2/*`, `/login/*` → EC2:8080
+- Chỉ CloudFront vào cổng 8080; không mở 22 hay 80
+- Spring nghe `0.0.0.0:8080`
+- File React production phải có trên bucket web (`s3://pantrykeep-web-674033097371/`), không chỉ trên nginx
 
 Build React production:
 
 ```bash
 cd java/web
 VITE_API_BASE= pnpm build
-aws s3 sync dist/ "s3://$(terraform -chdir=../infra/terraform/envs/prod output -raw web_bucket)/" --delete
+aws s3 sync dist/ "s3://ARTIFACT_BUCKET/releases/web/" --delete
+aws s3 sync dist/ "s3://WEB_BUCKET/" --delete
 ```
 
-`VITE_API_BASE` để trống thì trình duyệt gọi cùng origin CloudFront.
+`VITE_API_BASE` để trống thì trình duyệt gọi cùng origin (nginx hoặc CloudFront).
 
 Upload mockup bước B:
 
@@ -78,6 +84,14 @@ aws ssm send-command \
   --instance-ids INSTANCE_ID \
   --document-name AWS-RunShellScript \
   --parameters commands='["/usr/local/bin/pantrykeep-deploy"]'
+```
+
+Hiện app chạy tại `https://d1bp4t0ryh19a0.cloudfront.net`. Đăng nhập demo: `admin@local` / `Admin@local1`.
+
+EC2 tự tắt lúc 23:00 giờ Việt Nam. Không có lịch bật. Khi cần dùng lại:
+
+```bash
+aws ec2 start-instances --region ap-southeast-1 --instance-ids INSTANCE_ID
 ```
 
 Instance có `prevent_destroy = true` và ổ gốc `delete_on_termination = false` để `terraform apply` không xóa `pantry.db`. Muốn destroy: gỡ lifecycle trong code, backup SQLite lên S3 trước.

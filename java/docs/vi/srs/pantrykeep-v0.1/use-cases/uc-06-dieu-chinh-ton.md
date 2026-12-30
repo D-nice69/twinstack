@@ -26,7 +26,7 @@ Chủ hộ ghi nhận dùng bớt, nhập thêm, kiểm kê, hoặc bỏ món h�
 **Postconditions:**
 - `item.quantity` bằng giá trị mới, không âm
 - Có movement mới với `createdBy` = Chủ hộ
-- Nếu quantity ≤ ngưỡng, dòng đi chợ `OPEN` được tạo hoặc giữ
+- Nếu quantity thấp hơn ngưỡng, dòng đi chợ `OPEN` được tạo hoặc giữ
 
 **Trigger:**
 Chủ hộ nhấn **Điều chỉnh tồn** trên một dòng kho.
@@ -40,7 +40,7 @@ Chủ hộ nhấn **Điều chỉnh tồn** trên một dòng kho.
 3. Chủ hộ chọn **Tiêu dùng**, nhập `1`, ghi chú `Pha cafe`, nhấn **Lưu**
 4. React `POST /api/v1/items/{id}/stock` với `{type: CONSUME, amount: 1, reason: Pha cafe}`
 5. API trừ tồn còn 1 hộp, ghi `CONSUME` delta `-1`
-6. React mở lại kho; vì 1 ≤ ngưỡng 1, Sữa tươi xuất hiện trên danh sách đi chợ
+6. React mở lại kho; vì 1 < ngưỡng 2, Sữa tươi xuất hiện trên danh sách đi chợ
 7. Use case kết thúc thành công
 
 ---
@@ -52,7 +52,7 @@ Chủ hộ nhấn **Điều chỉnh tồn** trên một dòng kho.
 
 **Steps:**
 1. API cộng tồn, ghi `IN` delta `+2`
-2. Nếu tồn > ngưỡng và dòng đi chợ đang `OPEN` do hệ thống tạo, hệ thống đóng dòng đó — `[Cần xác nhận]` khớp code Phase 3: xóa dòng OPEN khi tồn vượt ngưỡng
+2. Nếu tồn bằng hoặc cao hơn ngưỡng và dòng đi chợ đang `OPEN`, hệ thống đóng dòng đó
 3. Use case kết thúc thành công
 
 ### 3.2 Alternative Flow B: Kiểm kê

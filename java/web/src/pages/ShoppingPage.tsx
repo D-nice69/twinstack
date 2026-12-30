@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api, errorMessage } from "../api";
 import { isManager, isShop, useAuth } from "../auth";
 import { Alert } from "../components/Alert";
+import { DateField } from "../components/DateField";
 import { NameFilter } from "../components/NameFilter";
 import { Pager } from "../components/Pager";
 import { formatDate, formatDateTime, formatNumber, formatQty, parseDecimal, uiDateToIso } from "../format";
@@ -261,12 +262,13 @@ export function ShoppingPage() {
               <p className="muted">{name ? t("common.filter.empty") : t("shopping.purchasedEmpty")}</p>
             ) : (
               <div className="table-wrap">
-                <table>
+                <table className="shopping-purchased">
                   <thead>
                     <tr>
                       <th>{t("shopping.col.name")}</th>
                       <th>{t("shopping.col.suggested")}</th>
                       <th>{t("shopping.col.ticked")}</th>
+                      <th>{t("shopping.col.expiry")}</th>
                       <th>{t("shopping.col.receive")}</th>
                       <th></th>
                     </tr>
@@ -277,6 +279,19 @@ export function ShoppingPage() {
                         <td className="item-name">{line.itemName}</td>
                         <td>{formatQty(line.suggestedQty, line.unit)}</td>
                         <td>{formatDateTime(line.purchasedAt)}</td>
+                        <td>
+                          {owner ? (
+                            <DateField
+                              ariaLabel={t("shopping.expiryAria")}
+                              value={expiryById[line.id] ?? ""}
+                              onChange={(next) =>
+                                setExpiryById((prev) => ({ ...prev, [line.id]: next }))
+                              }
+                            />
+                          ) : (
+                            formatDate(line.expiryDate)
+                          )}
+                        </td>
                         <td>
                           {owner ? (
                             <form
@@ -292,15 +307,6 @@ export function ShoppingPage() {
                                 value={qtyById[line.id] ?? ""}
                                 onChange={(event) =>
                                   setQtyById((prev) => ({ ...prev, [line.id]: event.target.value }))
-                                }
-                              />
-                              <input
-                                className="expiry-input"
-                                aria-label={t("shopping.expiryAria")}
-                                placeholder={t("shopping.expiryHint")}
-                                value={expiryById[line.id] ?? ""}
-                                onChange={(event) =>
-                                  setExpiryById((prev) => ({ ...prev, [line.id]: event.target.value }))
                                 }
                               />
                               <button className="btn btn-primary btn-small" type="submit" disabled={busy === line.id}>

@@ -35,7 +35,7 @@ Chủ hộ ghi tiêu dùng, nhập thêm, kiểm kê, bỏ hết hạn trên kho
 |------|--------------|-----------------|
 | 1 | Chủ hộ mở điều chỉnh Sữa tươi còn 2 hộp | React hiện tồn hiện tại từ API |
 | 2 | Chọn Tiêu dùng, nhập 1, Lưu | API quantity = 1, ghi CONSUME -1 |
-| 3 | React mở kho | Nếu 1 ≤ ngưỡng, món vào đi chợ |
+| 3 | React mở kho | Nếu 1 < ngưỡng 2, món vào đi chợ |
 
 **Error Handling:**
 

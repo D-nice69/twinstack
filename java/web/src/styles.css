@@ -356,7 +356,13 @@ input:focus, select:focus, textarea:focus {
     color 0.18s var(--ease),
     padding 0.32s var(--ease);
 }
-.sidebar nav { display: grid; gap: 4px; }
+.sidebar nav {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 .sidebar nav a {
   color: var(--muted);
   padding: 10px 12px;
@@ -633,6 +639,8 @@ select:disabled {
   flex-wrap: wrap;
 }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.form-grid .date-picker,
+.form-grid .date-picker-trigger { width: 100%; }
 .full { grid-column: 1 / -1; }
 .note {
   margin-top: 16px;
@@ -686,9 +694,42 @@ select:disabled {
 }
 .help-section a { color: var(--brand); font-weight: 600; }
 .help-section-head h2 a { color: inherit; }
-.inline-form { display: flex; gap: 8px; align-items: center; margin: 0; }
+.inline-form { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; margin: 0; }
 .inline-form input { width: 110px; }
-.inline-form input.expiry-input { width: 118px; }
+.date-picker { position: relative; width: 100%; }
+.date-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--input-bg);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.date-picker-trigger:hover,
+.date-picker-trigger[aria-expanded="true"] {
+  border-color: var(--focus);
+}
+.date-picker-trigger:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
+.date-picker-trigger svg { color: var(--muted); flex: 0 0 auto; }
+.date-picker-trigger .is-placeholder { color: var(--muted); font-weight: 500; }
+.table-wrap table.shopping-purchased { min-width: 920px; }
+.table-wrap table.shopping-purchased .date-picker,
+.table-wrap table.shopping-purchased .date-picker-trigger { width: 156px; }
+.table-wrap table.shopping-purchased td { white-space: nowrap; }
+.table-wrap table.shopping-purchased td.item-name { white-space: normal; }
 .choices { display: flex; gap: 8px; flex-wrap: wrap; }
 .choices label {
   display: inline-flex;
@@ -756,10 +797,19 @@ input[type="radio"], input[type="checkbox"] { width: auto; margin: 0; }
   }
   .sidebar nav,
   .sidebar-foot {
-    overflow: hidden;
-    max-height: 400px;
     opacity: 1;
     transform: translateY(0);
+  }
+  .sidebar nav {
+    overflow-x: hidden;
+    overflow-y: auto;
+    max-height: min(400px, calc(100dvh - 11.5rem));
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .sidebar-foot {
+    overflow: hidden;
+    max-height: 80px;
   }
   .app.nav-animate .sidebar nav,
   .app.nav-animate .sidebar-foot {
@@ -772,6 +822,7 @@ input[type="radio"], input[type="checkbox"] { width: auto; margin: 0; }
   .app.nav-collapsed .sidebar nav,
   .app.nav-collapsed .sidebar-foot {
     max-height: 0;
+    overflow: hidden;
     opacity: 0;
     transform: translateY(-10px);
     pointer-events: none;
@@ -810,7 +861,8 @@ input[type="radio"], input[type="checkbox"] { width: auto; margin: 0; }
   .toolbar .btn { width: 100%; }
   .pager { justify-content: space-between; }
   .pager .btn { flex: 1; }
-  .inline-form { flex-wrap: wrap; }
+  .inline-form { flex-wrap: nowrap; }
+  .table-wrap table.shopping-purchased .inline-form { flex-wrap: nowrap; }
   .members-desktop { display: none; }
   .member-list { display: grid; }
   .table-wrap { max-width: 100%; }
@@ -952,6 +1004,68 @@ input[type="radio"], input[type="checkbox"] { width: auto; margin: 0; }
   outline: none;
   box-shadow: 0 0 0 4px var(--focus-ring);
 }
+
+.date-picker-panel {
+  position: fixed;
+  z-index: 50;
+  width: 280px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  animation: dialog-pop 0.18s var(--ease);
+}
+.date-picker-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.date-picker-nav strong {
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+.date-picker-weekdays,
+.date-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.date-picker-weekdays {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+.date-picker-cell {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 0;
+  background: var(--input-bg);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.date-picker-cell:hover {
+  border-color: var(--focus);
+  background: var(--hover);
+}
+.date-picker-cell.is-outside { color: var(--muted); font-weight: 500; }
+.date-picker-cell.is-today { border-color: var(--focus); }
+.date-picker-cell.is-selected {
+  background: var(--brand);
+  color: var(--brand-ink);
+  border-color: var(--brand);
+}
+.date-picker-cell:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
+.date-picker-clear { width: 100%; margin-top: 10px; }
 
 @media (max-width: 960px) {
   .month-picker, .month-picker-trigger { width: 100%; }

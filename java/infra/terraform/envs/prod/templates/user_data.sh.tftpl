@@ -7,13 +7,13 @@ ARTIFACT_BUCKET="${artifact_bucket}"
 AWS_REGION="${aws_region}"
 CORS_PARAM="${cors_param}"
 
-dnf install -y java-25-amazon-corretto-headless sqlite awscli
+dnf install -y java-25-amazon-corretto-headless sqlite awscli nginx cronie
 
 id pantrykeep >/dev/null 2>&1 || useradd --system --home "$APP_DIR" --shell /sbin/nologin pantrykeep
 mkdir -p "$APP_DIR/data" "$APP_DIR/releases"
 chown -R pantrykeep:pantrykeep "$APP_DIR"
 
-# Chờ Terraform ghi URL CloudFront vào SSM. Cookie/CORS cần origin HTTPS này.
+# Chờ Terraform ghi origin (CloudFront HTTPS hoặc HTTP Elastic IP khi chưa CloudFront).
 CORS_ORIGIN=""
 for _ in $(seq 1 60); do
   if CORS_ORIGIN=$(aws ssm get-parameter --name "$CORS_PARAM" --region "$AWS_REGION" --query Parameter.Value --output text 2>/dev/null); then
@@ -23,6 +23,9 @@ for _ in $(seq 1 60); do
   fi
   sleep 5
 done
+if [ -z "$CORS_ORIGIN" ] || [ "$CORS_ORIGIN" = "None" ]; then
+  CORS_ORIGIN="http://127.0.0.1"
+fi
 
 cat >/etc/systemd/system/pantrykeep.service <<EOF
 [Unit]
@@ -75,6 +78,8 @@ fi
 EOF
 chmod 755 /usr/local/bin/pantrykeep-backup
 
+mkdir -p /etc/cron.d
+systemctl enable --now crond
 cat >/etc/cron.d/pantrykeep-backup <<'EOF'
 15 19 * * * root /usr/local/bin/pantrykeep-backup >>/var/log/pantrykeep-backup.log 2>&1
 EOF

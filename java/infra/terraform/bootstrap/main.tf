@@ -161,6 +161,8 @@ data "aws_iam_policy_document" "github_plan" {
       "ec2:Describe*",
       "iam:Get*",
       "iam:List*",
+      "scheduler:Get*",
+      "scheduler:List*",
       "s3:Get*",
       "s3:List*",
       "ssm:Describe*",
@@ -191,6 +193,7 @@ data "aws_iam_policy_document" "github_apply" {
     actions = [
       "cloudfront:*",
       "ec2:*",
+      "scheduler:*",
       "iam:AddRoleToInstanceProfile",
       "iam:AttachRolePolicy",
       "iam:CreateInstanceProfile",

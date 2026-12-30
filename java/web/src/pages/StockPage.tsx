@@ -4,6 +4,7 @@ import { api, errorMessage } from "../api";
 import { isShopAdmin, useAuth } from "../auth";
 import { Alert } from "../components/Alert";
 import { Badge } from "../components/Badge";
+import { DateField } from "../components/DateField";
 import { formatDate, formatQty, formatVnd, parseDecimal, uiDateToIso } from "../format";
 import { label, t } from "../i18n";
 import { MOVEMENTS, type Item } from "../types";
@@ -201,12 +202,7 @@ export function StockPage() {
         {type === "IN" ? (
           <>
             <label htmlFor="expiry">{t("stock.expiryNew")}</label>
-            <input
-              id="expiry"
-              placeholder={t("itemForm.expiryPlaceholder")}
-              value={expiry}
-              onChange={(event) => setExpiry(event.target.value)}
-            />
+            <DateField id="expiry" value={expiry} onChange={setExpiry} />
           </>
         ) : null}
         {selling ? null : (

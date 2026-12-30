@@ -80,7 +80,7 @@ graph TB
 |----------|-------------------|-----------------|-------------|
 | UC-05 | includes | UC-01 | Phải đăng nhập trước khi thêm/sửa/xóa món |
 | UC-06 | includes | UC-05 | Điều chỉnh tồn chỉ áp dụng trên món đã có trong kho cùng catalog |
-| UC-08 | extends | UC-06 | Khi tồn ≤ ngưỡng sau điều chỉnh, hệ thống đưa món vào danh sách đi chợ |
+| UC-08 | extends | UC-06 | Khi tồn thấp hơn ngưỡng sau điều chỉnh, hệ thống đưa món vào danh sách đi chợ |
 | UC-04 | includes | UC-02 | Gán vai chỉ thực hiện trên tài khoản đã đăng ký |
 | UC-07 | includes | UC-01 | Cảnh báo hạn chỉ hiện sau khi đăng nhập với vai dùng được kho |
 | UC-10 | includes | UC-05 | Chỉ bán món shop còn tồn |

@@ -11,7 +11,7 @@
 **Use Case Name:** Quản lý danh sách đi chợ
 
 **Brief Description:**
-API đưa món có tồn ≤ ngưỡng vào danh sách đi chợ của catalog. Người quản lý và thành viên nhóm xem trên React; cả hai được tick **Đã mua**. Chủ hộ nhập kho nhà; Admin shop nhập kho shop.
+API đưa món có tồn thấp hơn ngưỡng vào danh sách đi chợ của catalog. Người quản lý và thành viên nhóm xem trên React; cả hai được tick **Đã mua**. Chủ hộ nhập kho nhà; Admin shop nhập kho shop.
 
 **Actor(s):**
 - **Primary Actor:** Chủ hộ, Admin shop
@@ -85,7 +85,7 @@ Actor mở `/shopping`, hoặc tồn một món vừa xuống ngưỡng sau UC-0
 
 | Rule ID | Description |
 |---------|-------------|
-| BR-08-01 | Món `quantity ≤ reorderThreshold` tự có dòng `OPEN` nếu chưa có |
+| BR-08-01 | Món `quantity < reorderThreshold` tự có dòng `OPEN` nếu chưa có; tồn bằng hoặc cao hơn ngưỡng thì đóng dòng OPEN |
 | BR-08-02 | Thành viên được tick/bỏ tick; không nhập kho |
 | BR-08-03 | `suggestedQty = max(reorderThreshold − quantity, đơn vị nhỏ nhất 1)` với đơn vị đếm; với g/ml dùng hiệu số ngưỡng |
 | BR-08-04 | Tick đã mua không tự cộng tồn |
@@ -96,7 +96,7 @@ Actor mở `/shopping`, hoặc tồn một món vừa xuống ngưỡng sau UC-0
 
 | Req ID | Requirement Description |
 |--------|--------------------------|
-| FR-05-01 | Khi tồn món ≤ ngưỡng, hệ thống bảo đảm có một dòng đi chợ `OPEN` cho món đó |
+| FR-05-01 | Khi tồn món thấp hơn ngưỡng, hệ thống bảo đảm có một dòng đi chợ `OPEN` cho món đó |
 | FR-05-02 | Khi Thành viên hoặc Chủ hộ tick Đã mua, hệ thống lưu `PURCHASED` kèm người tick và thời điểm |
 | FR-05-03 | Khi Chủ hộ xác nhận nhập kho với số lượng > 0, hệ thống tăng tồn và ghi `IN` |
 

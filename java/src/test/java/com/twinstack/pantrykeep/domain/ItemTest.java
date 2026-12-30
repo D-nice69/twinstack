@@ -86,10 +86,10 @@ class ItemTest {
     }
 
     @Test
-    void belowOrAtThresholdIncludesEqual() {
-        assertTrue(milk("Sữa tươi", "1", "1", null).belowOrAtThreshold());
-        assertTrue(milk("Sữa tươi", "0", "1", null).belowOrAtThreshold());
-        assertFalse(milk("Sữa tươi", "2", "1", null).belowOrAtThreshold());
+    void belowThresholdExcludesEqual() {
+        assertFalse(milk("Sữa tươi", "1", "1", null).belowThreshold());
+        assertTrue(milk("Sữa tươi", "0", "1", null).belowThreshold());
+        assertFalse(milk("Sữa tươi", "2", "1", null).belowThreshold());
     }
 
     @Test

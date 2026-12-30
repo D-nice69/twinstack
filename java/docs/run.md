@@ -176,7 +176,7 @@ Kho → **Điều chỉnh** ở dòng món → chọn loại:
 | Kiểm kê | **tồn thực tế** | tồn = số nhập, ghi `ADJUST` chênh lệch |
 | Bỏ hết hạn | để trống | chỉ món Đã hết hạn, **phải tích ô xác nhận**, tồn về 0, ghi `DISCARD` |
 
-Lưu xong về Kho, banner `Đã lưu Sữa tươi. Tồn mới: 1 hộp.` Tồn ≤ ngưỡng thì món tự vào Đi chợ.
+Lưu xong về Kho, banner `Đã lưu Sữa tươi. Tồn mới: 1 hộp.` Tồn thấp hơn ngưỡng thì món tự vào Đi chợ.
 
 | Bạn làm | Banner đỏ |
 |---------|-----------|
@@ -190,7 +190,7 @@ Trang **Hạn dùng** có nút đỏ **Bỏ hết hạn** cạnh món đã hết
 
 ### 3.3 Đi chợ
 
-- **Cần mua**: món tồn ≤ ngưỡng, kèm số đề xuất. Bấm **Đã mua** — tồn **chưa** đổi. Chủ hộ và Thành viên đều tick được.
+- **Cần mua**: món tồn thấp hơn ngưỡng, kèm số đề xuất. Bấm **Đã mua** — tồn **chưa** đổi. Chủ hộ và Thành viên đều tick được.
 - **Thêm tay** (Chủ hộ): tên + số đề xuất + đơn vị → tạo món tồn 0, ngưỡng = số đề xuất, nhóm `KHAC`, vị trí `KHO`.
 - **Đã mua, chờ nhập kho**: Chủ hộ nhập số thực nhận và hạn dùng mới (bắt buộc nếu món đang hết hạn) → **Nhập kho**. Tồn tăng, hạn đổi theo hàng mới, ghi `IN`, dòng đóng. Thành viên thấy `Chờ Chủ hộ nhập kho`.
 - **Bỏ tick**: dòng quay lại Cần mua.

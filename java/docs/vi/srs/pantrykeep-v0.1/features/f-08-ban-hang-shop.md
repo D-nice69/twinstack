@@ -35,7 +35,7 @@ Admin shop bán mọi món trong kho shop. Số lượng trừ tồn giống ti�
 |------|--------------|-----------------|
 | 1 | Admin shop mở Kho shop, Sữa tươi còn 2 hộp, giá bán 12000 | React hiện nút Bán |
 | 2 | Nhập 1, Lưu | Tồn 1, ghi SELL, snapshot giá |
-| 3 | React mở lại kho | Nếu tồn ≤ ngưỡng, món vào đi chợ shop |
+| 3 | React mở lại kho | Nếu tồn thấp hơn ngưỡng, món vào đi chợ shop |
 
 **Error Handling:**
 

@@ -155,7 +155,7 @@ Chủ hộ nhấn **Thêm món** hoặc mở **Kho**.
 |-------------|--------------|-------------|
 | UC-06 | follow-up | Điều chỉnh tồn trên món đã tạo |
 | UC-07 | extends | Hạn dùng hiện trên dashboard |
-| UC-08 | extends | Tồn ≤ ngưỡng đưa vào đi chợ |
+| UC-08 | extends | Tồn thấp hơn ngưỡng đưa vào đi chợ |
 
 ---
 

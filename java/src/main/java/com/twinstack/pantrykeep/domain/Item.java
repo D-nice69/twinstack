@@ -360,8 +360,8 @@ public final class Item {
                 groupId);
     }
 
-    public boolean belowOrAtThreshold() {
-        return quantity.compareTo(reorderThreshold) <= 0;
+    public boolean belowThreshold() {
+        return quantity.compareTo(reorderThreshold) < 0;
     }
 
     public BigDecimal suggestedBuyQty() {

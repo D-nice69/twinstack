@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, errorMessage } from "../api";
 import { isShop, useAuth } from "../auth";
 import { Alert } from "../components/Alert";
+import { DateField } from "../components/DateField";
 import { formatDate, parseDecimal, parseVnd, uiDateToIso } from "../format";
 import { t } from "../i18n";
 import { useLookups } from "../lookups";
@@ -156,12 +157,7 @@ export function ItemEditPage() {
           </div>
           <div>
             <label htmlFor="expiry">{t("itemForm.expiry")}</label>
-            <input
-              id="expiry"
-              placeholder={t("itemForm.expiryPlaceholder")}
-              value={expiry}
-              onChange={(event) => setExpiry(event.target.value)}
-            />
+            <DateField id="expiry" value={expiry} onChange={setExpiry} />
           </div>
           {shop ? (
             <>

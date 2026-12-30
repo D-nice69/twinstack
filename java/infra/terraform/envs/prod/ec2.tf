@@ -61,12 +61,29 @@ resource "aws_security_group" "app" {
     prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
   }
 
+  dynamic "ingress" {
+    for_each = var.enable_direct_http ? [1] : []
+    content {
+      description = "HTTP tam khi chua CloudFront"
+      from_port   = 80
+      to_port     = 80
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  }
+
   egress {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+}
+
+resource "aws_ssm_parameter" "cors_origin" {
+  name  = local.cors_param
+  type  = "String"
+  value = var.enable_cloudfront ? "https://${aws_cloudfront_distribution.app[0].domain_name}" : "http://${aws_eip.app.public_ip}"
 }
 
 resource "aws_instance" "app" {

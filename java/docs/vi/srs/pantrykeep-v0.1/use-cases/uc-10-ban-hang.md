@@ -26,7 +26,7 @@ Admin shop mở Kho shop, nhấn **Bán** trên một món, nhập số lượng
 **Postconditions:**
 - `item.quantity` giảm đúng số bán, không âm
 - Có movement `SELL` với `unitCostPrice` và `unitSellPrice` bằng giá món lúc bán
-- Nếu tồn ≤ ngưỡng, món vào danh sách đi chợ shop
+- Nếu tồn thấp hơn ngưỡng, món vào danh sách đi chợ shop
 
 **Trigger:**
 Admin shop nhấn **Bán** trên dòng món ở `/items`.
@@ -39,7 +39,7 @@ Admin shop nhấn **Bán** trên dòng món ở `/items`.
 2. Admin shop nhấn **Bán**, nhập số lượng `1`, nhấn **Lưu**
 3. React `POST /api/v1/items/{id}/sell` với `{amount: 1}`
 4. API trừ tồn còn 1 hộp, ghi `SELL` delta `-1`, `unitSellPrice = 12000`, `unitCostPrice = 9000`
-5. React mở lại kho; vì 1 ≤ ngưỡng, sữa hiện trên danh sách đi chợ
+5. React mở lại kho; vì 1 < ngưỡng 2, sữa hiện trên danh sách đi chợ
 6. Use case kết thúc thành công
 
 ---

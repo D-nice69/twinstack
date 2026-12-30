@@ -1,4 +1,5 @@
 resource "aws_cloudfront_origin_access_control" "web" {
+  count                             = var.enable_cloudfront ? 1 : 0
   name                              = "${var.project}-web"
   description                       = "OAC cho bucket React/mockup"
   origin_access_control_origin_type = "s3"
@@ -7,6 +8,7 @@ resource "aws_cloudfront_origin_access_control" "web" {
 }
 
 resource "aws_cloudfront_function" "spa" {
+  count   = var.enable_cloudfront ? 1 : 0
   name    = "${var.project}-spa"
   runtime = "cloudfront-js-2.0"
   comment = "React router: path khong co duoi file thi ve index.html"
@@ -27,6 +29,7 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
 }
 
 resource "aws_cloudfront_distribution" "app" {
+  count               = var.enable_cloudfront ? 1 : 0
   enabled             = true
   comment             = "PantryKeep React + API"
   default_root_object = "index.html"
@@ -37,7 +40,7 @@ resource "aws_cloudfront_distribution" "app" {
   origin {
     origin_id                = "web"
     domain_name              = aws_s3_bucket.web.bucket_regional_domain_name
-    origin_access_control_id = aws_cloudfront_origin_access_control.web.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.web[0].id
   }
 
   origin {
@@ -62,7 +65,7 @@ resource "aws_cloudfront_distribution" "app" {
 
     function_association {
       event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.spa.arn
+      function_arn = aws_cloudfront_function.spa[0].arn
     }
   }
 
@@ -122,6 +125,8 @@ resource "aws_cloudfront_distribution" "app" {
 }
 
 data "aws_iam_policy_document" "web" {
+  count = var.enable_cloudfront ? 1 : 0
+
   statement {
     sid     = "AllowCloudFrontRead"
     actions = ["s3:GetObject"]
@@ -137,7 +142,7 @@ data "aws_iam_policy_document" "web" {
     condition {
       test     = "StringEquals"
       variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.app.arn]
+      values   = [aws_cloudfront_distribution.app[0].arn]
     }
   }
 
@@ -164,12 +169,7 @@ data "aws_iam_policy_document" "web" {
 }
 
 resource "aws_s3_bucket_policy" "web" {
+  count  = var.enable_cloudfront ? 1 : 0
   bucket = aws_s3_bucket.web.id
-  policy = data.aws_iam_policy_document.web.json
-}
-
-resource "aws_ssm_parameter" "cors_origin" {
-  name  = local.cors_param
-  type  = "String"
-  value = "https://${aws_cloudfront_distribution.app.domain_name}"
+  policy = data.aws_iam_policy_document.web[0].json
 }

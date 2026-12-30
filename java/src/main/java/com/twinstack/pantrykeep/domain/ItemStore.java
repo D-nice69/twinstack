@@ -601,7 +601,7 @@ public final class ItemStore implements AutoCloseable {
     }
 
     private void syncShopping(Item item) {
-        if (item.belowOrAtThreshold()) {
+        if (item.belowThreshold()) {
             if (!database.hasActiveShoppingForItem(item.getId())) {
                 database.insertShopping(new ShoppingItem(item.getId(), item.suggestedBuyQty(unitFractional(item.getUnit()))));
             }
