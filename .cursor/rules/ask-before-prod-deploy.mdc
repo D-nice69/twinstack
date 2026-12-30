@@ -8,3 +8,5 @@ alwaysApply: true
 Do not deploy application code, static web builds, jars, nginx/web roots, or run production deploy scripts (`pantrykeep-deploy`, S3 upload of `releases/`, SSM deploy on the EC2 instance) unless the user explicitly asks in that turn.
 
 When a production deploy would help, ask one short question first and wait. Local Vite, local API, and local tests stay allowed without that question.
+
+When the user explicitly asks to deploy production, follow `java/docs/prod-deploy.md` in order. Do not re-investigate CloudFront, CORS, Terraform, or live systemd unless that checklist fails.

@@ -57,6 +57,8 @@ Mặc định hiện tại (`enable_cloudfront = true`, `enable_direct_http = fa
 - Spring nghe `0.0.0.0:8080`
 - File React production phải có trên bucket web (`s3://pantrykeep-web-674033097371/`), không chỉ trên nginx
 
+Deploy app (jar + React) lên prod đang chạy: [`../../docs/prod-deploy.md`](../../docs/prod-deploy.md). Không `terraform apply` khi chỉ đổi code app.
+
 Build React production:
 
 ```bash

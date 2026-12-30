@@ -126,7 +126,7 @@ java/infra/terraform/
 | **A** | Git + GitHub + CI `mvn test` | Không | **Xong** — xem [`ci-cd.md`](ci-cd.md) |
 | **B** | Tạo tài khoản AWS; Terraform `bootstrap`; deploy thử mockup `java/docs/vi/mockups` lên S3 + CloudFront | Có | Bootstrap đã apply. CloudFront đã bật sau khi AWS xác minh tài khoản |
 | **C** | Phase 5: Spring Boot API + React | Không | **Xong** — Java 25, Spring Boot 4.2.1, `/api/v1` + `/actuator/health`. UI React cổng 5173. Lên server cần `--server.address=0.0.0.0` (mặc định chỉ `127.0.0.1`) |
-| **D** | Terraform `envs/prod` (EC2 + CloudFront), `deploy.yml`, kiểm tra `/actuator/health` | Có | EC2 + CloudFront đã chạy PantryKeep. Health HTTPS ổn. Chưa có `deploy.yml` |
+| **D** | Terraform `envs/prod` (EC2 + CloudFront), `deploy.yml`, kiểm tra `/actuator/health` | Có | EC2 + CloudFront đã chạy PantryKeep. Health HTTPS ổn. Deploy app tay: [`../java/docs/prod-deploy.md`](../java/docs/prod-deploy.md). Chưa có `deploy.yml` |
 | **E** | Phase 6 đăng nhập → public thật; backup SQLite lên S3 mỗi ngày | Có | Phase 6 xong. Cron backup đã nằm trong user-data EC2 |
 
 ### Checklist trước Bước B

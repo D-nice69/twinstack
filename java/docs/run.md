@@ -320,6 +320,8 @@ cd web && pnpm build
 # jar
 mvn -q package -DskipTests && java -jar target/pantry-keep-0.5.0-SNAPSHOT.jar
 
+# deploy prod: xem docs/prod-deploy.md
+
 # xóa dữ liệu (app đã tắt)
 rm -rf ~/Documents/twinstack-lab/java/data
 ```
